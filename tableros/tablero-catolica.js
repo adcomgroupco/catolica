@@ -491,7 +491,9 @@ function renderDetalle(){
 }
 // ── Branding y eventos (sección aparte: fuera de los costos del embudo y de la tabla de programas) ──
 function renderBrand(f, enR, grupoDe){
-  const rows = BRAND.filter(r => r.inv && enR(r, f)), metas = BRAND_METAS.filter(m => m.per === META_PER && (!f.niv || !m.niv || m.niv === f.niv) && (!f.mod || !m.mod || m.mod === f.mod));
+  // branding y eventos no pertenecen a un grupo ni a un programa: con ese filtro no se suman
+  const sinBr = !!(f.grp || f.prog);
+  const rows = sinBr ? [] : BRAND.filter(r => r.inv && enR(r, f)), metas = sinBr ? [] : BRAND_METAS.filter(m => m.per === META_PER && (!f.niv || !m.niv || m.niv === f.niv) && (!f.mod || !m.mod || m.mod === f.mod));
   const medios = CANAL_ORDER.filter(c => rows.some(r => r.medio === c && r.inv));
   const conLp = rows.some(r => r.lp), G = {};
   rows.forEach(r => { const g = G[grupoDe(r)] = G[grupoDe(r)] || {inv:0, lp:0, ppto:0, items:{}};
