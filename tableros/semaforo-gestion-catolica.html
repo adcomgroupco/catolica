@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Semáforo de gestión · Católica · Adcom</title>
+<link rel="icon" type="image/png" href="../assets/favicon-adcom.png">
+<link rel="stylesheet" href="../assets/ds/fonts.css">
+<link rel="stylesheet" href="../assets/ds/tokens.css">
+<link rel="stylesheet" href="../assets/ds/bundle.css">
+<link rel="stylesheet" href="../assets/ds/adcom-dash.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  .sem { display: flex; height: 10px; border-radius: 2px; overflow: hidden; background: var(--piedra); margin: 10px 0 6px; }
+  .sem i { display: block; height: 100%; }
+  .sem .v { background: var(--est-ok-barra); } .sem .a { background: var(--est-medio-barra); } .sem .r { background: var(--est-mal-barra); }
+  .sem-ley { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--tinta-secundaria); }
+  .sem-ley b { font-weight: 500; color: var(--sumi); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .d-v { background: var(--est-ok-barra); } .d-a { background: var(--est-medio-barra); } .d-r { background: var(--est-mal-barra); }
+  .sem-card { padding: 24px; }
+  .sem-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .sem-card p { font-size: 13px; color: var(--txt-suave); margin: 0; }
+  .sem-card .big { font-family: var(--font-display); font-weight: 300; font-size: 40px; letter-spacing: -0.04em; line-height: 1.1; margin-top: 12px; }
+  .par-grid { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; padding: 20px 24px; }
+  .par-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--tinta-secundaria); }
+  .par-grid input { width: 90px; font: inherit; min-height: 40px; padding: 0 12px; border: 1px solid var(--piedra-borde); border-radius: var(--radius-input); background: var(--papel); }
+  td span.v, td span.a, td span.r { display: inline-block; min-width: 34px; text-align: right; }
+  td span.v::before, td span.a::before, td span.r::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  td span.v::before { background: var(--est-ok-barra); } td span.a::before { background: var(--est-medio-barra); } td span.r::before { background: var(--est-mal-barra); }
+  td .z { color: var(--txt-suave); }
+  .emb td { vertical-align: middle; }
+  .emb .e-n { font-weight: 500; color: var(--sumi); } .emb .e-s { display: block; font-size: 12px; color: var(--txt-suave); margin-top: 2px; white-space: normal; }
+  .emb .e-bar { position: relative; height: 26px; background: var(--washi); border-radius: 2px; min-width: 220px; }
+  .emb .e-bar i { position: absolute; inset: 0 auto 0 0; background: var(--lima); border-radius: 2px; }
+  .emb .e-bar b { position: relative; font-weight: 500; font-size: 13px; line-height: 26px; padding-left: 8px; color: var(--sumi); white-space: nowrap; }
+  .emb .e-bar b span { font-weight: 400; color: var(--tinta-secundaria); }
+  .emb .sem { margin: 0 0 6px; min-width: 260px; } .emb .sem-ley { gap: 12px; font-size: 12px; }
+  .ms { position: relative; }
+  .ms > summary { list-style: none; cursor: pointer; font-size: 14px; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--piedra-borde); border-radius: var(--radius-pill); background: var(--papel); color: var(--sumi); min-width: 230px; max-width: 320px; }
+  .ms > summary::-webkit-details-marker { display: none; }
+  .ms > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms > summary::after { content: "▾"; font-size: 11px; color: var(--txt-suave); }
+  .ms-pop { position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; width: 380px; max-width: 90vw; background: var(--papel); border: 1px solid var(--piedra-borde); border-radius: var(--radius-panel); padding: 12px; }
+  .ms-pop input[type=search] { width: 100%; max-width: none !important; }
+  .ms-acc { display: flex; gap: 8px; margin: 10px 0; }
+  .ms-acc button { font: inherit; font-size: 13px; background: none; border: 0; padding: 4px 0; color: var(--tinta-secundaria); text-decoration: underline; cursor: pointer; }
+  .ms-list { max-height: 300px; overflow: auto; display: flex; flex-direction: column; }
+  .ms-list label { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; padding: 7px 4px; cursor: pointer; border-radius: 2px; }
+  .ms-list label:hover { background: var(--washi); }
+  .ms-list label small { color: var(--txt-suave); margin-left: auto; padding-left: 8px; }
+</style>
+</head>
+<body class="dash ad-root">
+<div id="loading"><div class="ld-logo"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></div><div class="spinner" aria-hidden="true"></div><div id="ld-msg" role="status">Cargando datos…</div></div>
+<div class="shell">
+<aside class="rail" id="rail" aria-label="Navegación del tablero">
+  <a class="rail-brand" href="../index.html" aria-label="Adcom, inicio"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></a>
+  <div class="rail-client"><small>Cliente</small><strong>Universidad Católica de Colombia</strong></div>
+  <nav class="rail-nav"><small>Secciones</small>
+    <a href="#sec-kpi">Resumen</a><a href="#sec-par">Parámetros</a><a href="#sec-sem">Semáforo</a><a href="#sec-est">Por estado</a><a href="#sec-prog">Por programa</a><a href="#sec-resp">Por responsable</a><a href="#sec-adm">Admisiones</a></nav>
+  <div class="rail-foot">Datos del CRM: <span id="last-upd-side">—</span><button class="tbtn" onclick="load()">Actualizar datos</button></div>
+</aside>
+<div class="col">
+<header class="topbar"><div class="in">
+  <div class="tb-row"><button class="tbtn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="rail">Menú</button><button class="tbtn menu-btn" id="filtros-btn" aria-expanded="false" aria-controls="filtros-wrap">Filtros</button>
+    <div id="quick" class="fg"><button class="qbtn on" data-q="todo" onclick="setQuick('todo')">Todo 2027-1</button><button class="qbtn" data-q="30" onclick="setQuick('30')">Últimos 30 días</button><button class="qbtn" data-q="7" onclick="setQuick('7')">Últimos 7 días</button></div><span class="f-sep"></span>
+    <div class="fg fecha"><label class="fl" for="f-desde">Ingreso desde</label><input type="date" id="f-desde" onchange="onDate()"></div>
+    <div class="fg fecha"><label class="fl" for="f-hasta">Hasta</label><input type="date" id="f-hasta" onchange="onDate()"></div>
+    <span class="last-upd" id="last-upd"></span></div>
+  <div class="tb-row filtros" id="filtros-wrap">
+    <div class="fg"><label class="fl" for="f-tipo">Nivel</label><select id="f-tipo" onchange="onNivel()"><option value="">Pregrado y posgrado</option><option>Pregrado</option><option>Posgrado</option></select></div>
+    <div class="fg"><span class="fl" id="f-prog-l">Programa</span><details class="ms" id="f-prog"><summary aria-labelledby="f-prog-l"><span id="f-prog-lbl">Todos</span></summary><div class="ms-pop">
+      <input type="search" id="f-prog-q" placeholder="Buscar programa" aria-label="Buscar programa" oninput="pintarProg()">
+      <div class="ms-acc"><button type="button" onclick="marcarProg(true)">Marcar los visibles</button><button type="button" onclick="marcarProg(false)">Quitar todos</button></div>
+      <div class="ms-list" id="f-prog-list"></div></div></details></div>
+    <div class="fg"><label class="fl" for="f-resp">Responsable</label><select id="f-resp" onchange="render()"><option value="">Todos</option></select></div>
+    <div class="fg"><label class="fl" for="f-fuente">Fuente</label><select id="f-fuente" onchange="render()"><option value="">Todas</option></select></div>
+    <button class="btn-reset" onclick="resetFilters()">Limpiar filtros</button></div>
+</div></header>
+<main class="in">
+<section class="hero" id="sec-kpi"><p class="lead"><span id="rango-note"></span></p></section>
+<div id="kpi-grid"></div>
+
+<section class="sec sec-line" id="sec-par">
+  <header class="sec-h"><span class="ad-eyebrow">Parámetros</span><h2>Los tiempos del semáforo.</h2><p class="sec-note">Provisionales: se ajustan cuando la universidad envíe los tiempos definitivos. Al cambiarlos se recalcula todo el tablero; el cambio solo queda en este navegador.</p></header>
+  <div class="card"><div class="par-grid">
+    <label>Sin gestión: amarillo desde (horas)<input type="number" min="1" id="p-nA" onchange="onPar()"></label>
+    <label>Sin gestión: rojo desde (horas)<input type="number" min="1" id="p-nR" onchange="onPar()"></label>
+    <label>Seguimiento: amarillo desde (días)<input type="number" min="1" id="p-sA" onchange="onPar()"></label>
+    <label>Seguimiento: rojo desde (días)<input type="number" min="1" id="p-sR" onchange="onPar()"></label>
+    <button class="tbtn" onclick="resetPar()">Volver a 24/36 h y 3/5 días</button></div></div>
+</section>
+
+<section class="sec sec-line" id="sec-sem">
+  <header class="sec-h"><span class="ad-eyebrow">Semáforo</span><h2>Quién espera y desde cuándo.</h2><p class="sec-note">No convertidos que siguen abiertos (sin descartar ni en próxima oportunidad): los sin gestión, por horas desde que ingresaron; los gestionados, por días desde la última gestión.</p></header>
+  <div class="two-col" id="sem-cards"></div>
+</section>
+
+<section class="sec sec-line" id="sec-est">
+  <header class="sec-h"><span class="ad-eyebrow">Por estado</span><h2>Dónde se quedan los aspirantes.</h2><p class="sec-note" id="est-note"></p></header>
+  <div class="card tcard"><div class="tscroll"><table class="emb"><thead><tr><th>Estado · intento de contacto</th><th>Aspirantes · % de los abiertos</th><th>Semáforo · cantidad y % del estado</th><th class="r">Días sin gestión (prom.)</th><th class="r">Días a 1.ª gestión (prom.)</th></tr></thead><tbody id="est-body"></tbody></table></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note">Aspirantes abiertos y no convertidos (sin descartar, sin próxima oportunidad y sin admisión), según su estado y el campo "Intentos de contacto" del CRM en este momento. Cada intento suma teléfono, WhatsApp y correo; el detalle por canal va debajo del nombre. <b>Por gestionar</b>: sin ningún intento registrado; su semáforo cuenta horas desde que ingresó. Los demás cuentan días desde la última gestión del asesor. <b>No contactado</b>: el asesor ya lo marcó como no contactado, en cualquier intento. <b>Días sin gestión (prom.)</b>: promedio de días desde la última gestión del asesor; en Por gestionar, desde que el aspirante ingresó. <b>Días a 1.ª gestión (prom.)</b>: no aplica a Por gestionar porque aún no tienen gestión.</div></details></div>
+</section>
+
+<section class="sec sec-line" id="sec-prog">
+  <header class="sec-h"><span class="ad-eyebrow">Por programa</span><h2>Cada programa, con su semáforo.</h2><p class="sec-note">Ordenado por aspirantes en rojo · clic en un nivel para abrir sus programas · clic en un título de columna para ordenar.</p></header>
+  <div class="card tcard"><div class="tbar"><button class="tbtn" onclick="expandAll('prog',true)">Expandir todo</button><button class="tbtn" onclick="expandAll('prog',false)">Contraer</button><span class="sp"></span><input type="search" id="q-prog" aria-label="Buscar nivel o programa" placeholder="Buscar nivel o programa" oninput="renderTree('prog')" style="width:260px"></div>
+  <div class="tscroll"><table><thead id="prog-head"></thead><tbody id="prog-body"></tbody></table></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note nota-asp"></div></details></div>
+</section>
+
+<section class="sec sec-line" id="sec-resp">
+  <header class="sec-h"><span class="ad-eyebrow">Por responsable</span><h2>Cada asesor, con su semáforo.</h2><p class="sec-note">Responsable = propietario actual del aspirante en el CRM · clic en un asesor para abrir sus programas.</p></header>
+  <div class="card tcard"><div class="tbar"><button class="tbtn" onclick="expandAll('own',true)">Expandir todo</button><button class="tbtn" onclick="expandAll('own',false)">Contraer</button><span class="sp"></span><input type="search" id="q-own" aria-label="Buscar responsable o programa" placeholder="Buscar responsable o programa" oninput="renderTree('own')" style="width:260px"></div>
+  <div class="tscroll"><table><thead id="own-head"></thead><tbody id="own-body"></tbody></table></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note nota-asp"></div></details></div>
+</section>
+
+<section class="sec sec-line" id="sec-adm">
+  <header class="sec-h"><span class="ad-eyebrow">Admisiones</span><h2>Admisiones abiertas, al día.</h2><p class="sec-note" id="adm-note"></p></header>
+  <div id="adm-kpi"></div>
+  <div class="card tcard"><div class="tscroll"><table><thead id="a-head"></thead><tbody id="a-body"></tbody></table></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note" id="nota-adm"></div></details></div>
+</section>
+
+
+<footer class="pie"><span>Fuente: CRM de la Universidad Católica (Zoho), pestañas GES_ASPIRANTES y GES_ADMISIONES. Periodo 2027-1.</span><span>Adcom · Brand Group</span></footer>
+</main>
+</div>
+</div>
+<script src="../assets/ds/adcom-dash.js"></script>
+<script>
+const SHEET_ID = '1uIBe2IadpAWIpVbqUp0RO8THfEw8Mjlrl_1VvORw_rs';
+const URL_SHEET = (name, tq) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}` + (tq ? '&tq=' + encodeURIComponent(tq) : '') + '&_=' + Date.now();
+const ENC_ASP = ['ID','Hora de creación','Responsable','Tipo de programa','Programa','Fuente','Estado','Detalle estado','Intentos de contacto','Gestiones del asesor','Primera gestión','Última gestión','Última gestión por','ID admisión','Fase admisión'];
+const ENC_ADM = ['ID','ID aspirante','Hora de creación','Responsable','Tipo de programa','Programa','Fuente','Fase','Estado gestión','Detalle estado gestión','Intentos de contacto','Hora de modificación','Modificado por'];
+const PERIODO_INI = '2026-09-01';
+const PAR_DEF = { nA: 24, nR: 36, sA: 3, sR: 5 };
+const KEY_PAR = 'catolica-semaforo-par';
+const FASES_AB = ['Pre inscrito', 'Inscrito', 'Admitido'];
+const FUENTES = { Trafico_Pago: 'Tráfico pago', Trafico_Organico: 'Tráfico orgánico', Remarketing: 'Remarketing', Eventos_Externos: 'Eventos externos', Eventos_Comerciales: 'Eventos comerciales', Test_Vocacional: 'Test vocacional', PAW: 'PAW' };
+
+let PROG_SEL = new Set(), PROG_OPC = [];
+let ASP = [], ADM = [], P = { ...PAR_DEF }, NOW = Date.now(), QUICK = 'todo';
+const SORT = { a: { col: 'n', dir: -1 } };
+try { P = { ...PAR_DEF, ...JSON.parse(localStorage.getItem(KEY_PAR) || '{}') } } catch (e) {}
+
+// ── Utilidades ───────────────────────────────────────────────────────
+const fmt = n => (n == null || isNaN(n)) ? '—' : Math.round(n).toLocaleString('es-CO');
+const pct = (a, b) => b ? (100 * a / b).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %' : '—';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Fecha-hora de la hoja (hora Bogotá) → milisegundos. Acepta dd/mm/aaaa hh:mm:ss y aaaa-mm-dd hh:mm:ss.
+function ms(v){
+  const s = String(v || '').trim(); let m;
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) return Date.UTC(+m[3], m[2]-1, +m[1], (+m[4]||0)+5, +m[5]||0, +m[6]||0);
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) return Date.UTC(+m[1], m[2]-1, +m[3], (+m[4]||0)+5, +m[5]||0, +m[6]||0);
+  return NaN;
+}
+const diaBog = t => new Date(t - 5*36e5).toISOString().slice(0, 10);
+const fechaTxt = t => { const d = new Date(t - 5*36e5); return d.getUTCDate() + '/' + (d.getUTCMonth()+1) + '/' + d.getUTCFullYear() + ' ' + String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0') };
+
+// En la web se lee CSV. Abriendo el archivo local (file://) el navegador bloquea esa descarga, así que se usa JSONP.
+let SEQ = 0;
+function csv(name, tq){ return location.protocol.startsWith('http') ? csvWeb(name, tq) : jsonp(name, tq) }
+function csvWeb(name, tq){ return new Promise((ok, ko) => Papa.parse(URL_SHEET(name, tq), { download: true, header: false, skipEmptyLines: true,
+  complete: r => ok(r.data), error: () => ko(new Error('No se pudo leer la pestaña ' + name + '.')) })) }
+function jsonp(name, tq){ return new Promise((ok, ko) => {
+  const cb = `__sem_${Date.now()}_${++SEQ}`, s = document.createElement('script');
+  const t = setTimeout(() => { fin(); ko(new Error('La hoja no respondió (' + name + ').')) }, 60000);
+  const fin = () => { clearTimeout(t); s.remove(); delete window[cb] };
+  window[cb] = res => { fin();
+    if (res?.status !== 'ok' || !res.table) return ko(new Error('No se pudo leer la pestaña ' + name + '.'));
+    const cols = res.table.cols || [];
+    ok([cols.map(c => c.label)].concat((res.table.rows || []).map(row => cols.map((col, i) => { const c = row.c?.[i];
+      if (!c || c.v === null || c.v === undefined) return '';
+      if ((col.type === 'date' || col.type === 'datetime') && c.f) return c.f;
+      return c.v }))));
+  };
+  const u = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`);
+  u.searchParams.set('tqx', `out:json;responseHandler:${cb}`); u.searchParams.set('sheet', name); u.searchParams.set('headers', '1'); u.searchParams.set('_', Date.now());
+  if (tq) u.searchParams.set('tq', tq);
+  s.src = u.toString(); s.async = true; s.onerror = () => { fin(); ko(new Error('Sin conexión con Google Sheets.')) }; document.head.appendChild(s) }) }
+function validar(rows, enc, hoja){
+  const h = (rows[0] || []).map(x => String(x).trim());
+  if (!h.includes(enc[0]) || h.length < enc.length) throw new Error(`Todavía no existe la pestaña ${hoja}: falta correr gestionActualizar en el Apps Script de la fuente.`);
+  const falta = enc.filter((c, i) => h[i] !== c);
+  if (falta.length) throw new Error(`La pestaña ${hoja} no tiene las columnas esperadas (${falta.slice(0,3).join(', ')}…). ¿Ya corrió gestionActualizar?`);
+  return rows.slice(1);
+}
+
+// ── Carga ────────────────────────────────────────────────────────────
+async function load(){
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('ld-msg').textContent = 'Cargando datos…';
+  try {
+    const [a, d, log] = await Promise.all([
+      csv('GES_ASPIRANTES'), csv('GES_ADMISIONES'),
+      csv('CRM_LOG', "select A where B = 'GES_ASPIRANTES' and E = 'OK'").catch(() => [])
+    ]);
+    NOW = Date.now();
+    ASP = validar(a, ENC_ASP, 'GES_ASPIRANTES').map(r => ({
+      id: r[0], t: ms(r[1]), resp: r[2] || '(Sin responsable)', tipo: r[3] || '(Sin nivel)', prog: r[4] || '(Sin programa)',
+      fuente: r[5] || '(Sin fuente)', est: r[6], det: r[7], int: r[8], n: +r[9] || 0, g1: ms(r[10]), g2: ms(r[11]), gq: r[12], adm: r[13], fase: r[14]
+    })).filter(r => !isNaN(r.t));
+    ADM = validar(d, ENC_ADM, 'GES_ADMISIONES').map(r => ({
+      id: r[0], asp: r[1], t: ms(r[2]), resp: r[3] || '(Sin responsable)', tipo: r[4] || '(Sin nivel)', prog: r[5] || '(Sin programa)',
+      fuente: r[6] || '(Sin fuente)', fase: r[7], eg: r[8], deg: r[9], int: r[10], tm: ms(r[11]), mb: r[12]
+    }));
+    const ult = (log.slice(1).pop() || [])[0] || '';
+    document.getElementById('last-upd').textContent = ult ? 'Datos del CRM: ' + ult.slice(0, 16) : '';
+    document.getElementById('last-upd-side').textContent = ult ? ult.slice(0, 16) : '—';
+    fillSelects(); fillPar(); setQuick(QUICK, true); render();
+    document.getElementById('loading').style.display = 'none';
+  } catch (e) {
+    document.getElementById('ld-msg').textContent = 'No se pudieron cargar los datos. ' + (e.message || e);
+  }
+}
+
+const kProg = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+// Opciones de programa según el nivel elegido (sin nivel: todos)
+function opcionesProg(){
+  const niv = document.getElementById('f-tipo').value, cnt = {};
+  ASP.forEach(r => { if (!niv || r.tipo === niv) { const k = kProg(r.prog); (cnt[k] = cnt[k] || { k, nom: r.prog, n: 0 }).n++ } });
+  PROG_OPC = Object.values(cnt).sort((a, b) => a.nom.localeCompare(b.nom, 'es'));
+  const validos = new Set(PROG_OPC.map(o => o.k));
+  [...PROG_SEL].forEach(k => { if (!validos.has(k)) PROG_SEL.delete(k) });
+  pintarProg();
+}
+function pintarProg(){
+  const q = kProg(document.getElementById('f-prog-q').value);
+  document.getElementById('f-prog-list').innerHTML = PROG_OPC.filter(o => !q || o.k.includes(q)).map(o =>
+    `<label><input type="checkbox" value="${esc(o.k)}"${PROG_SEL.has(o.k) ? ' checked' : ''} onchange="clicProg(this)"><span>${esc(o.nom)}</span><small>${fmt(o.n)}</small></label>`).join('') || '<p class="sec-note" style="padding:8px 4px">Sin resultados</p>';
+  const n = PROG_SEL.size;
+  document.getElementById('f-prog-lbl').textContent = !n ? 'Todos' : n === 1 ? (PROG_OPC.find(o => PROG_SEL.has(o.k)) || {}).nom : n + ' programas';
+}
+function clicProg(el){ el.checked ? PROG_SEL.add(el.value) : PROG_SEL.delete(el.value); pintarProg(); render() }
+function marcarProg(on){
+  const q = kProg(document.getElementById('f-prog-q').value);
+  if (on) PROG_OPC.filter(o => !q || o.k.includes(q)).forEach(o => PROG_SEL.add(o.k)); else PROG_SEL.clear();
+  pintarProg(); render() }
+function onNivel(){ opcionesProg(); render() }
+document.addEventListener('click', e => { const d = document.getElementById('f-prog'); if (d && d.open && !d.contains(e.target)) d.open = false });
+
+function fillSelects(){
+  const put = (id, vals, lab) => { const el = document.getElementById(id), cur = el.value;
+    el.innerHTML = el.options[0].outerHTML + vals.map(v => `<option value="${esc(v)}">${esc(lab ? lab(v) : v)}</option>`).join(''); el.value = cur; };
+  const uniq = f => [...new Set(ASP.map(f).concat(ADM.map(f)))].sort((a, b) => a.localeCompare(b, 'es'));
+  put('f-resp', uniq(r => r.resp));
+  put('f-fuente', uniq(r => r.fuente), v => FUENTES[v] || v);
+  opcionesProg();
+}
+
+// ── Filtros ──────────────────────────────────────────────────────────
+function setQuick(q, silent){
+  QUICK = q;
+  document.querySelectorAll('#quick .qbtn').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+  const hoy = diaBog(Date.now());
+  document.getElementById('f-desde').value = q === 'todo' ? PERIODO_INI : new Date(Date.parse(hoy) - (+q - 1) * 864e5).toISOString().slice(0, 10);
+  document.getElementById('f-hasta').value = hoy;
+  if (!silent) render();
+}
+function onDate(){ QUICK = ''; document.querySelectorAll('#quick .qbtn').forEach(b => b.classList.remove('on')); render() }
+function resetFilters(){ ['f-tipo','f-resp','f-fuente'].forEach(id => document.getElementById(id).value = ''); PROG_SEL.clear(); document.getElementById('f-prog-q').value = ''; opcionesProg(); setQuick('todo') }
+function filtro(){
+  const g = id => document.getElementById(id).value;
+  const de = g('f-desde'), ha = g('f-hasta'), tipo = g('f-tipo'), resp = g('f-resp'), fu = g('f-fuente');
+  return r => { const d = diaBog(r.t);
+    return (!de || d >= de) && (!ha || d <= ha) && (!tipo || r.tipo === tipo) && (!resp || r.resp === resp) && (!fu || r.fuente === fu) && (!PROG_SEL.size || PROG_SEL.has(kProg(r.prog))) };
+}
+
+// ── Parámetros ───────────────────────────────────────────────────────
+function fillPar(){ ['nA','nR','sA','sR'].forEach(k => document.getElementById('p-' + k).value = P[k]) }
+function onPar(){
+  const g = k => Math.max(1, +document.getElementById('p-' + k).value || PAR_DEF[k]);
+  P = { nA: g('nA'), nR: Math.max(g('nR'), g('nA')), sA: g('sA'), sR: Math.max(g('sR'), g('sA')) };
+  try { localStorage.setItem(KEY_PAR, JSON.stringify(P)) } catch (e) {}
+  fillPar(); render();
+}
+function resetPar(){ P = { ...PAR_DEF }; try { localStorage.removeItem(KEY_PAR) } catch (e) {} fillPar(); render() }
+
+// ── Clasificación ────────────────────────────────────────────────────
+// grupo: des (descartado) · prox (próxima oportunidad) · adm (con admisión) · sg (abierto sin gestión) · act (abierto gestionado)
+function clasificar(r){
+  if (r.est === 'Descartado') return { g: 'des' };
+  if (r.est === 'Proxima oportunidad') return { g: 'prox' };
+  if (r.adm) return { g: 'adm' };
+  if (!r.n) { const h = (NOW - r.t) / 36e5; return { g: 'sg', s: h < P.nA ? 'v' : h < P.nR ? 'a' : 'r', h } }
+  const dd = (NOW - r.g2) / 864e5; return { g: 'act', s: dd < P.sA ? 'v' : dd < P.sR ? 'a' : 'r', d: dd };
+}
+const Z = () => ({ n: 0, gest: 0, des: 0, prox: 0, adm: 0, sg: 0, sgv: 0, sga: 0, sgr: 0, act: 0, actv: 0, acta: 0, actr: 0, conv: 0, cg: 0, cs: 0, ng: 0, ns: 0, ngc: 0, hs: 0, pri: 0, nPri: 0, rj: 0 });
+function sumar(e, r){
+  const c = r._c; e.n++; if (r.n) e.gest++;
+  // Convertido = tiene admisión creada (en cualquier estado)
+  if (r.adm) { e.conv++; r.n ? e.cg++ : e.cs++ } else { r.n ? e.ng++ : e.ns++; if (r.n && (c.g === 'des' || c.g === 'prox')) e.ngc++ }
+  e[c.g]++; if (c.s) e[c.g + c.s]++; if (c.s === 'r') e.rj++;
+  if (c.g === 'act') e.hs += c.d;
+  if (r.n && !isNaN(r.g1)) { e.pri += Math.max(0, (r.g1 - r.t) / 864e5); e.nPri++ }
+  return e;
+}
+function admAbierta(r){ return FASES_AB.includes(r.fase) && !/Descartado|Próxima oportunidad/i.test(r.eg || '') }
+function admSem(r){ const dd = (NOW - r.tm) / 864e5; return isNaN(dd) ? '' : dd < P.sA ? 'v' : dd < P.sR ? 'a' : 'r' }
+
+// ── Render ───────────────────────────────────────────────────────────
+function render(){
+  if (!ASP.length) return;
+  const f = filtro();
+  const rows = ASP.filter(f); rows.forEach(r => r._c = clasificar(r));
+  const T = rows.reduce(sumar, Z());
+  const g = id => document.getElementById(id).value;
+  document.getElementById('rango-note').textContent =
+    `Aspirantes del periodo 2027-1 que ingresaron entre el ${g('f-desde').split('-').reverse().join('/')} y el ${g('f-hasta').split('-').reverse().join('/')}. Semáforo al ${fechaTxt(NOW)}.`;
+  renderKPIs(T);
+  renderSem(T);
+  ROWS = rows; renderEst(rows); renderTree('prog'); renderTree('own');
+  renderAdm(ADM.filter(f));
+  document.querySelectorAll('.nota-asp').forEach(el => el.innerHTML = notaAsp());
+}
+
+function renderKPIs(T){
+  const ab = T.sg + T.act;
+  const st = (l, v, s) => `<div class="stat"><div class="stat-l">${l}</div><div class="stat-n">${v}</div>${s ? `<div class="stat-s">${s}</div>` : ''}</div>`;
+  document.getElementById('kpi-grid').innerHTML =
+    '<div class="stats-hero stats-row">' +
+      st('Todos los aspirantes', fmt(T.n), 'Ingresados en el rango') +
+      st('Convertidos', fmt(T.conv), pct(T.conv, T.n) + ' del total · tienen admisión creada') +
+      st('No convertidos', fmt(T.n - T.conv), pct(T.n - T.conv, T.n) + ' del total') +
+    '</div>' + '<p class="sec-note" style="margin:var(--space-8) 0 var(--space-2)"><b style="font-weight:500;color:var(--sumi)">De los no convertidos</b></p>' + '<div class="stats-row">' +
+      st('Gestionados por un asesor', fmt(T.ng), pct(T.ng, T.n - T.conv) + ' de los no convertidos') +
+      st('Sin gestión', fmt(T.ns), pct(T.ns, T.n - T.conv) + ' de los no convertidos · ningún asesor los ha tocado') +
+      st('Gestionados ya cerrados', fmt(T.ngc), 'Descartados o en próxima oportunidad · no entran al semáforo') +
+    '</div>';
+}
+
+function barra(v, a, r){
+  const t = v + a + r; if (!t) return '<div class="sem"></div>';
+  return `<div class="sem" role="img" aria-label="${v} en verde, ${a} en amarillo, ${r} en rojo"><i class="v" style="width:${100*v/t}%"></i><i class="a" style="width:${100*a/t}%"></i><i class="r" style="width:${100*r/t}%"></i></div>`;
+}
+function ley(v, a, r, lv, la, lr){
+  const t = v + a + r;
+  return `<div class="sem-ley"><span><span class="dot d-v"></span>${lv}: <b>${fmt(v)}</b> (${pct(v, t)})</span><span><span class="dot d-a"></span>${la}: <b>${fmt(a)}</b> (${pct(a, t)})</span><span><span class="dot d-r"></span>${lr}: <b>${fmt(r)}</b> (${pct(r, t)})</span></div>`;
+}
+function renderSem(T){
+  document.getElementById('sem-cards').innerHTML =
+    `<div class="card sem-card"><h3>Sin gestión del asesor</h3><p>Horas desde que el aspirante ingresó al CRM.</p><div class="big">${fmt(T.sg)}</div>${barra(T.sgv, T.sga, T.sgr)}${ley(T.sgv, T.sga, T.sgr, `Menos de ${P.nA} h`, `${P.nA} a ${P.nR} h`, `Más de ${P.nR} h`)}</div>` +
+    `<div class="card sem-card"><h3>En seguimiento</h3><p>Días desde la última gestión del asesor.</p><div class="big">${fmt(T.act)}</div>${barra(T.actv, T.acta, T.actr)}${ley(T.actv, T.acta, T.actr, `Menos de ${P.sA} días`, `${P.sA} a ${P.sR} días`, `Más de ${P.sR} días`)}</div>`;
+}
+
+const SV = (v, a, r) => [v, a, r].map((x, i) => x ? `<span class="${"var"[i]}">${fmt(x)}</span>` : `<span class="z">0</span>`).join(" ");
+const DV = '<span class="dot d-v"></span>', DA = '<span class="dot d-a"></span>', DR = '<span class="dot d-r"></span>';
+const fD = v => v == null || isNaN(v) ? '—' : v.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+const fP = v => v == null || isNaN(v) ? '—' : (100 * v).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %';
+function COLS(){ return [['n', 'Aspirantes', 'n'],
+  ['sg', 'No gestionados', 'n', 1], ['psg', '% no gestionados', 'p'], ['sgv', DV + '< ' + P.nA + ' h', 'n'], ['sga', DA + P.nA + '–' + P.nR + ' h', 'n'], ['sgr', DR + '> ' + P.nR + ' h', 'n'],
+  ['act', 'En seguimiento', 'n', 1], ['pact', '% en seguimiento', 'p'], ['actv', DV + '< ' + P.sA + ' d', 'n'], ['acta', DA + P.sA + '–' + P.sR + ' d', 'n'], ['actr', DR + '> ' + P.sR + ' d', 'n'], ['dsg', 'Días sin gestión (prom.)', 'd'],
+  ['dpri', 'Días a 1.ª gestión (prom.)', 'd', 1], ['cer', 'Cerrados', 'n', 1], ['conv', 'Convertidos', 'n']] }
+const MT = e => { const ab = e.sg + e.act; return { ...e, psg: ab ? e.sg / ab : null, pact: ab ? e.act / ab : null,
+  dsg: e.act ? e.hs / e.act : null, dpri: e.nPri ? e.pri / e.nPri : null, cer: e.des + e.prox } };
+function celda(m, [k, , t, grp]){ const v = m[k], g = grp ? ' grp' : '';
+  if (t === 'p') return `<td class="r${g}">${fP(v)}</td>`;
+  if (t === 'd') return `<td class="r${g}">${fD(v)}</td>`;
+  const col = { sgv: 'v', sga: 'a', sgr: 'r', actv: 'v', acta: 'a', actr: 'r' }[k];
+  if (col) return `<td class="r${g}">${v ? `<span class="${col}">${fmt(v)}</span>` : '<span class="z">—</span>'}</td>`;
+  return `<td class="r${g}">${fmt(v)}</td>` }
+const TSORT = { prog: { col: 'rj', dir: -1 }, own: { col: 'rj', dir: -1 } }, OPEN = { prog: {}, own: {} };
+const NIVELES = { prog: ['tipo', 'prog'], own: ['resp', 'prog'] };
+let ROWS = [];
+function ordenarT(which, col){ const s = TSORT[which]; s.dir = s.col === col ? -s.dir : -1; s.col = col; renderTree(which) }
+const normq = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function renderTree(which){
+  const lv = NIVELES[which], q = normq(document.getElementById('q-' + which).value);
+  const ok = r => !q || normq(lv.map(l => r[l]).join(' ')).includes(q);
+  const root = { t: Z(), ch: {} };
+  ROWS.filter(ok).forEach(r => { let n = root; sumar(n.t, r);
+    lv.forEach(l => { n = n.ch[r[l]] = n.ch[r[l]] || { t: Z(), ch: {} }; sumar(n.t, r) }) });
+  const s = TSORT[which], cols = COLS();
+  document.getElementById(which + '-head').innerHTML = '<tr><th>' + (which === 'prog' ? 'Nivel / programa' : 'Responsable / programa') + '</th>' +
+    cols.map(([c, l, , grp]) => `<th class="r sortable${grp ? ' grp' : ''}${s.col === c ? ' sort-act' : ''}" onclick="ordenarT('${which}','${c}')">${l}${s.col === c ? (s.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('') + '</tr>';
+  const cmp = (a, b) => { const x = a.m[s.col], y = b.m[s.col]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return s.dir * (x - y) || a.k.localeCompare(b.k, 'es') };
+  let h = '';
+  const walk = (n, d, pid) => Object.entries(n.ch).map(([k, v]) => ({ k, v, m: MT(v.t) })).sort(cmp).forEach(({ k, v, m }) => {
+    const id = pid + '__' + k.replace(/\W/g, '_'), hoja = d === lv.length - 1, open = q ? true : !!OPEN[which][id];
+    h += `<tr class="${d === 0 ? 'lv1' : 'lv3'}"${hoja ? '' : ` onclick="tog('${which}','${id}')"`}><td>${hoja ? '' : `<span class="tog${open ? ' open' : ''}">▶</span>`}${esc(k)}</td>` + cols.map(c => celda(m, c)).join('') + '</tr>';
+    if (!hoja && open) walk(v, d + 1, id) });
+  walk(root, 0, which);
+  h += '<tr class="tr-total"><td>Total</td>' + cols.map(c => celda(MT(root.t), c)).join('') + '</tr>';
+  document.getElementById(which + '-body').innerHTML = h;
+}
+function tog(which, id){ OPEN[which][id] = !OPEN[which][id]; renderTree(which) }
+function expandAll(which, on){ OPEN[which] = {}; if (on) ROWS.forEach(r => { OPEN[which][which + '__' + String(r[NIVELES[which][0]]).replace(/\W/g, '_')] = true }); renderTree(which) }
+
+// ── Gestión por estado ───────────────────────────────────────────────
+const ORD = { pimer: 1, primer: 1, segundo: 2, tercer: 3, cuarto: 4, quinto: 5, sexto: 6, septimo: 7, octavo: 8 };
+function intento(txt){ const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!t || t.startsWith('sin contacto')) return { n: 0 };
+  const n = ORD[t.split(' ')[0]] || 0, canal = /whatsapp/.test(t) ? 'WhatsApp' : /mail/.test(t) ? 'Correo' : /telef/.test(t) ? 'Teléfono' : 'Otro';
+  return { n, canal } }
+const ETAPAS = [['pg', 'Por gestionar', 'Sin ningún intento de contacto'], ['i1', 'En seguimiento', 'Primer intento'], ['i2', 'En seguimiento', 'Segundo intento'],
+  ['i3', 'En seguimiento', 'Tercer intento'], ['i4', 'En seguimiento', 'Cuarto intento'], ['i5', 'En seguimiento', 'Quinto intento o más'], ['nc', 'No contactado', 'Marcado como no contactado']];
+function renderEst(rows){
+  const E = {}; ETAPAS.forEach(([k]) => E[k] = { n: 0, v: 0, a: 0, r: 0, hs: 0, nh: 0, pri: 0, np: 0, canal: {} });
+  rows.filter(r => r._c.g === 'sg' || r._c.g === 'act').forEach(r => {
+    const it = intento(r.int);
+    const k = r.est === 'No contactado' ? 'nc' : !it.n ? 'pg' : 'i' + Math.min(it.n, 5), e = E[k];
+    e.n++; e[r._c.s]++;
+    // Días sin gestión: desde la última gestión; si nunca la tuvo, desde que ingresó
+    if (r.n && !isNaN(r.g2)) { e.hs += (NOW - r.g2) / 864e5; e.nh++ } else if (!r.n) { e.hs += (NOW - r.t) / 864e5; e.nh++ }
+    if (r.n && !isNaN(r.g1)) { e.pri += Math.max(0, (r.g1 - r.t) / 864e5); e.np++ }
+    if (it.canal) e.canal[it.canal] = (e.canal[it.canal] || 0) + 1 });
+  const tot = Object.values(E).reduce((a, e) => a + e.n, 0), max = Math.max(1, ...Object.values(E).map(e => e.n));
+  const seg = ['i1', 'i2', 'i3', 'i4', 'i5'].reduce((a, k) => a + E[k].n, 0);
+  const masDe1 = seg - E.i1.n;
+  document.getElementById('est-note').innerHTML = seg
+    ? `De los <b>${fmt(seg)}</b> aspirantes en seguimiento, <b>${fmt(E.i1.n)} (${pct(E.i1.n, seg)})</b> siguen en el primer intento; solo ${fmt(masDe1)} (${pct(masDe1, seg)}) pasaron a un segundo intento o más. Además hay ${fmt(E.pg.n)} por gestionar, sin ningún intento.`
+    : 'Sin aspirantes abiertos con estos filtros.';
+  const pc = (x, n) => n ? ' · ' + (100 * x / n).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %' : '';
+  document.getElementById('est-body').innerHTML = ETAPAS.map(([k, est, det]) => { const e = E[k];
+    const canal = Object.entries(e.canal).sort((a, b) => b[1] - a[1]).map(([c, n]) => c + ' ' + fmt(n)).join(' · ');
+    const lim = k === 'pg' ? [`< ${P.nA} h`, `${P.nA}–${P.nR} h`, `> ${P.nR} h`] : [`< ${P.sA} d`, `${P.sA}–${P.sR} d`, `> ${P.sR} d`];
+    return `<tr><td><span class="e-n">${est}</span><span class="e-s">${det}${canal ? ' · ' + canal : ''}</span></td>` +
+      `<td><div class="e-bar"><i style="width:${100 * e.n / max}%"></i><b>${fmt(e.n)} <span>· ${pct(e.n, tot)}</span></b></div></td>` +
+      `<td>${barra(e.v, e.a, e.r)}<div class="sem-ley"><span><span class="dot d-v"></span>${lim[0]}: <b>${fmt(e.v)}</b>${pc(e.v, e.n)}</span><span><span class="dot d-a"></span>${lim[1]}: <b>${fmt(e.a)}</b>${pc(e.a, e.n)}</span><span><span class="dot d-r"></span>${lim[2]}: <b>${fmt(e.r)}</b>${pc(e.r, e.n)}</span></div></td>` +
+      `<td class="r">${e.nh ? fD(e.hs / e.nh) : '—'}</td><td class="r">${e.np ? fD(e.pri / e.np) : '—'}</td></tr>` }).join('') +
+    `<tr class="tr-total"><td>Total abiertos</td><td>${fmt(tot)}</td><td></td><td></td><td></td></tr>`;
+}
+
+function renderAdm(rows){
+  const Za = () => ({ n: 0, ab: 0, pre: 0, ins: 0, adm: 0, v: 0, a: 0, r: 0, mat: 0, cer: 0 });
+  const add = (e, r) => { e.n++;
+    if (r.fase === 'Matriculado') e.mat++;
+    else if (admAbierta(r)) { e.ab++; e[{ 'Pre inscrito': 'pre', 'Inscrito': 'ins', 'Admitido': 'adm' }[r.fase]]++; const s = admSem(r); if (s) e[s]++ }
+    else e.cer++;
+    return e };
+  const G = {}; rows.forEach(r => add(G[r.resp] || (G[r.resp] = Za()), r));
+  const T = rows.reduce(add, Za());
+  const st = (l, v, s) => `<div class="stat"><div class="stat-l">${l}</div><div class="stat-n">${v}</div>${s ? `<div class="stat-s">${s}</div>` : ''}</div>`;
+  document.getElementById('adm-kpi').innerHTML = '<div class="stats-row">' +
+    st('Admisiones', fmt(T.n), 'Del periodo 2027-1, creadas en el rango') +
+    st('Abiertas', fmt(T.ab), `Pre inscrito ${fmt(T.pre)} · Inscrito ${fmt(T.ins)} · Admitido ${fmt(T.adm)}`) +
+    st('Abiertas en rojo', fmt(T.r), `Más de ${P.sR} días sin cambios`) + '</div>' +
+    `<div class="card sem-card" style="margin-bottom:var(--space-4)"><h3>Admisiones abiertas</h3><p>Días desde la última modificación del registro.</p>${barra(T.v, T.a, T.r)}${ley(T.v, T.a, T.r, `Menos de ${P.sA} días`, `${P.sA} a ${P.sR} días`, `Más de ${P.sR} días`)}</div>`;
+  document.getElementById('adm-note').textContent = `Matriculados: ${fmt(T.mat)}. Descartadas, en próxima oportunidad o canceladas: ${fmt(T.cer)}.`;
+  const ACOLS = [['n','Admisiones'],['ab','Abiertas',1],['pre','Pre inscrito'],['ins','Inscrito'],['adm','Admitido'],['r','Semáforo',1],['mat','Matriculados',1],['cer','Cerradas sin matrícula']];
+  const s = SORT.a;
+  const lista = Object.entries(G).sort((a, b) => (a[1][s.col] - b[1][s.col]) * s.dir || a[0].localeCompare(b[0], 'es'));
+  document.getElementById('a-head').innerHTML = '<tr><th>Responsable</th>' + ACOLS.map(([c, l, grp]) =>
+    `<th class="r sortable${grp ? ' grp' : ''}${s.col === c ? ' sort-act' : ''}" onclick="ordenar('a','${c}')">${l}</th>`).join('') + '</tr>';
+  const fila = (nom, e, cls) => `<tr class="${cls || ''}"><td>${esc(nom)}</td><td class="r">${fmt(e.n)}</td><td class="r grp">${fmt(e.ab)}</td><td class="r">${fmt(e.pre)}</td><td class="r">${fmt(e.ins)}</td><td class="r">${fmt(e.adm)}</td>` +
+    `<td class="r grp">${SV(e.v, e.a, e.r)}</td><td class="r grp">${fmt(e.mat)}</td><td class="r">${fmt(e.cer)}</td></tr>`;
+  document.getElementById('a-body').innerHTML = lista.map(([k, e]) => fila(k, e)).join('') + fila('Total', T, 'tr-total');
+  document.getElementById('nota-adm').innerHTML =
+    `<b>Abiertas</b>: fase Pre inscrito, Inscrito o Admitido y un estado de gestión que no sea descartado ni próxima oportunidad. ` +
+    `<b>Semáforo</b>: días desde la hora de modificación del registro; verde menos de ${P.sA} días, amarillo de ${P.sA} a ${P.sR}, rojo más de ${P.sR}. ` +
+    `Ojo: la integración también modifica las admisiones (por ejemplo al cambiar de fase), así que un registro puede verse en verde sin que el asesor lo haya tocado. El CRM no guarda historial del estado de gestión de las admisiones. ` +
+    `<b>Cerradas sin matrícula</b>: canceladas, descartadas o en próxima oportunidad. El rango de fechas y los filtros se aplican sobre la fecha de creación de la admisión.`;
+}
+
+function notaAsp(){
+  return `<b>Gestión del asesor</b>: cualquier cambio de estado, detalle o intento de contacto que un asesor registra en el CRM (historial de Intentos de contacto). ` +
+    `No cuentan los cambios automáticos de la integración ni los de la IA (usuario CRM UCatolicaCO) ni los del usuario Mercadeo Comunicaciones y Admisiones. ` +
+    `<b>Sin gestión</b>: aspirante abierto sin ningún cambio de un asesor; el semáforo cuenta horas calendario desde que ingresó (verde menos de ${P.nA} h, amarillo de ${P.nA} a ${P.nR} h, rojo más de ${P.nR} h). Puede tener ya un primer contacto de la IA. ` +
+    `<b>En seguimiento</b>: aspirante abierto con al menos una gestión; el semáforo cuenta días desde la última (verde menos de ${P.sA}, amarillo de ${P.sA} a ${P.sR}, rojo más de ${P.sR}). ` +
+    `<b>Convertido</b>: aspirante con admisión creada (en cualquier fase). <b>Abierto</b>: no está descartado, no está en próxima oportunidad y no tiene admisión creada. ` +
+    `<b>Días sin gestión (prom.)</b>: promedio de días desde la última gestión de los que están en seguimiento. <b>Días a 1.ª gestión (prom.)</b>: promedio de días entre el ingreso y la primera gestión del asesor. <b>Cerrados</b>: descartados o en próxima oportunidad. <b>Convertidos</b>: con admisión creada. <b>Responsable</b>: propietario actual del aspirante; la gestión puede haberla hecho otra persona. Las fechas y filtros se aplican sobre la fecha de ingreso del aspirante.`;
+}
+
+load();
+</script>
+</body>
+</html>
