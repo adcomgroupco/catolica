@@ -121,6 +121,7 @@
 <section class="sec sec-line" id="sec-adm">
   <header class="sec-h"><span class="ad-eyebrow">Admisiones</span><h2>Admisiones abiertas, al día.</h2><p class="sec-note" id="adm-note"></p></header>
   <div id="adm-kpi"></div>
+  <div class="card tcard" style="margin-bottom:var(--space-4)"><div class="tscroll"><table class="emb"><thead><tr><th>Etapa</th><th>Admisiones · % del total</th><th>En seguimiento · semáforo</th><th class="r">Descartadas</th><th class="r">Próxima oportunidad</th><th class="r">Días sin cambios (prom.)</th></tr></thead><tbody id="ae-body"></tbody></table></div></div>
   <div class="card tcard"><div class="tscroll"><table><thead id="a-head"></thead><tbody id="a-body"></tbody></table></div>
   <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note" id="nota-adm"></div></details></div>
 </section>
@@ -440,7 +441,20 @@ function renderAdm(rows){
     st('Abiertas', fmt(T.ab), `Pre inscrito ${fmt(T.pre)} · Inscrito ${fmt(T.ins)} · Admitido ${fmt(T.adm)}`) +
     st('Abiertas en rojo', fmt(T.r), `Más de ${P.sR} días sin cambios`) + '</div>' +
     `<div class="card sem-card" style="margin-bottom:var(--space-4)"><h3>Admisiones abiertas</h3><p>Días desde la última modificación del registro.</p>${barra(T.v, T.a, T.r)}${ley(T.v, T.a, T.r, `Menos de ${P.sA} días`, `${P.sA} a ${P.sR} días`, `Más de ${P.sR} días`)}</div>`;
-  document.getElementById('adm-note').textContent = `Matriculados: ${fmt(T.mat)}. Descartadas, en próxima oportunidad o canceladas: ${fmt(T.cer)}.`;
+  // Por etapa (fase de la admisión)
+  const FASES = ['Pre inscrito', 'Inscrito', 'Admitido', 'Matriculado'], FE = {};
+  rows.forEach(r => { const f = r.fase || '(Sin fase)', e = FE[f] || (FE[f] = { n: 0, ab: 0, v: 0, a: 0, r: 0, des: 0, prox: 0, ds: 0, nd: 0 }); e.n++;
+    if (/Descartado/i.test(r.eg || '')) e.des++; else if (/Próxima oportunidad/i.test(r.eg || '')) e.prox++;
+    if (admAbierta(r)) { e.ab++; const s = admSem(r); if (s) e[s]++; if (!isNaN(r.tm)) { e.ds += (NOW - r.tm) / 864e5; e.nd++ } } });
+  const fOrd = [...FASES.filter(f => FE[f]), ...Object.keys(FE).filter(f => !FASES.includes(f)).sort()];
+  const fMax = Math.max(1, ...fOrd.map(f => FE[f].n)), pcA = (x, n) => n ? ' · ' + (100 * x / n).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %' : '';
+  document.getElementById('ae-body').innerHTML = fOrd.map(f => { const e = FE[f], ab = FASES_AB.includes(f);
+    return `<tr><td><span class="e-n">${esc(f)}</span>${f === 'Matriculado' ? '<span class="e-s">Cierre del proceso</span>' : ''}</td>` +
+      `<td><div class="e-bar"><i style="width:${100 * e.n / fMax}%"></i><b>${fmt(e.n)} <span>· ${pct(e.n, T.n)}</span></b></div></td>` +
+      `<td>${ab && e.ab ? `<b>${fmt(e.ab)}</b>${barra(e.v, e.a, e.r)}<div class="sem-ley"><span><span class="dot d-v"></span>< ${P.sA} d: <b>${fmt(e.v)}</b>${pcA(e.v, e.ab)}</span><span><span class="dot d-a"></span>${P.sA}–${P.sR} d: <b>${fmt(e.a)}</b>${pcA(e.a, e.ab)}</span><span><span class="dot d-r"></span>> ${P.sR} d: <b>${fmt(e.r)}</b>${pcA(e.r, e.ab)}</span></div>` : '—'}</td>` +
+      `<td class="r">${ab ? fmt(e.des) : '—'}</td><td class="r">${ab ? fmt(e.prox) : '—'}</td><td class="r">${e.nd ? fD(e.ds / e.nd) : '—'}</td></tr>` }).join('') +
+    `<tr class="tr-total"><td>Total</td><td>${fmt(T.n)}</td><td>${fmt(T.ab)}</td><td></td><td></td><td></td></tr>`;
+  document.getElementById('adm-note').textContent =`Matriculados: ${fmt(T.mat)}. Descartadas, en próxima oportunidad o canceladas: ${fmt(T.cer)}.`;
   const ACOLS = [['n','Admisiones'],['ab','Abiertas',1],['pre','Pre inscrito'],['ins','Inscrito'],['adm','Admitido'],['r','Semáforo',1],['mat','Matriculados',1],['cer','Cerradas sin matrícula']];
   const s = SORT.a;
   const lista = Object.entries(G).sort((a, b) => (a[1][s.col] - b[1][s.col]) * s.dir || a[0].localeCompare(b[0], 'es'));
@@ -450,6 +464,7 @@ function renderAdm(rows){
     `<td class="r grp">${SV(e.v, e.a, e.r)}</td><td class="r grp">${fmt(e.mat)}</td><td class="r">${fmt(e.cer)}</td></tr>`;
   document.getElementById('a-body').innerHTML = lista.map(([k, e]) => fila(k, e)).join('') + fila('Total', T, 'tr-total');
   document.getElementById('nota-adm').innerHTML =
+    `<b>Por etapa</b>: fase actual de la admisión en el CRM. "En seguimiento" son las abiertas de esa fase; descartadas y en próxima oportunidad salen del estado de gestión. ` +
     `<b>Abiertas</b>: fase Pre inscrito, Inscrito o Admitido y un estado de gestión que no sea descartado ni próxima oportunidad. ` +
     `<b>Semáforo</b>: días desde la hora de modificación del registro; verde menos de ${P.sA} días, amarillo de ${P.sA} a ${P.sR}, rojo más de ${P.sR}. ` +
     `Ojo: la integración también modifica las admisiones (por ejemplo al cambiar de fase), así que un registro puede verse en verde sin que el asesor lo haya tocado. El CRM no guarda historial del estado de gestión de las admisiones. ` +
