@@ -77,6 +77,7 @@ tr.grp td:first-child{padding-left:34px}
 }
 @media(max-width:520px){.kpis .card{padding:16px}.kpi-value{font-size:26px}}
 </style>
+<link rel="stylesheet" href="../assets/ui-fechas/ui-fechas.css?v=1">
 </head>
 <body class="dash ad-root">
 <div id="loading"><div class="ld-logo"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></div><div class="spinner" aria-hidden="true"></div><div id="ld-msg" role="status">Cargando datos…</div></div>
@@ -386,5 +387,7 @@ buildMs('ms-niv', 'Nivel', NIVELES, SEL.niv);
 document.querySelectorAll('.qbtn[data-q]').forEach(b => b.addEventListener('click', () => rango(b.dataset.q)));
 load();
 </script>
+<script src="../assets/ui-fechas/ui-fechas.js?v=1"></script>
+<script src="../assets/ui-fechas/ui-fechas-auto-adcom.js?v=1"></script>
 </body>
 </html>

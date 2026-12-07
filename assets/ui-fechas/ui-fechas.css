@@ -1,0 +1,76 @@
+/* ui-fechas: cada color sale del tema (--uf-*), si no de los tokens de la página (--ink, --card…), si no del respaldo.
+   Temas: [data-uf-tema=v1] (Adcom amarillo/Poppins) y [data-uf-tema=v2] (Adcom DS lima); lo pone ui-fechas-auto-adcom.js. */
+.uf-trig,.uf-pop{
+  --u-ink:var(--uf-ink,var(--ink,#1a1a1a));--u-ink2:var(--uf-ink2,var(--ink2,rgba(26,26,26,.72)));--u-ink3:var(--uf-ink3,var(--ink3,rgba(26,26,26,.6)));
+  --u-card:var(--uf-card,var(--card,#fff));--u-line:var(--uf-line,var(--line,#e5e3df));--u-line2:var(--uf-line2,var(--line2,#ecebe7));--u-hov:var(--uf-hov,var(--hov,#f6f5f2));
+  --u-acc:var(--uf-acc,var(--acc,#5360a5));--u-accsoft:var(--uf-accsoft,var(--acc-soft,rgba(83,96,165,.12)));--u-onacc:var(--uf-onacc,#fff);--u-foco:var(--uf-foco,var(--foco,#5360a5));
+  --u-r:var(--uf-r,var(--r-control,12px));--u-rp:var(--uf-rp,16px);--u-rc:var(--uf-rc,9px)}
+.uf-oculto{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden}
+.uf-trig{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1.5px solid var(--u-line);background:var(--u-card);color:var(--u-ink);border-radius:var(--u-r);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:border-color .15s}
+.uf-trig:hover{border-color:var(--u-ink3)}
+.uf-trig[aria-expanded=true]{border-color:var(--u-ink)}
+.uf-trig:focus-visible{outline:3px solid var(--u-foco);outline-offset:1px}
+.uf-trig svg{flex:none;color:var(--u-ink3)}
+.uf-trig.uf-vacio .uf-tx{color:var(--u-ink3);font-weight:400}
+.uf-trig.fi{width:100%;height:auto;min-height:40px;justify-content:flex-start;font-weight:400}
+.uf-pop{position:fixed;z-index:1000;display:flex;background:var(--u-card);color:var(--u-ink);border:1.5px solid var(--u-line);border-radius:var(--u-rp);box-shadow:0 18px 48px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.06);font-size:12.5px;line-height:1.3;font-variant-numeric:tabular-nums;max-width:calc(100vw - 20px)}
+.uf-pop.uf-in{animation:uf-in .16s cubic-bezier(.23,1,.32,1)}
+@keyframes uf-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.uf-lado{display:flex;flex-direction:column;gap:2px;padding:10px;border-right:1.5px solid var(--u-line);min-width:140px}
+.uf-at{border:0;background:none;text-align:left;padding:7px 10px;border-radius:var(--u-rc);font:inherit;font-weight:700;color:var(--u-ink2);cursor:pointer;white-space:nowrap}
+.uf-at:hover{background:var(--u-hov);color:var(--u-ink)}
+.uf-at:focus-visible,.uf-nav:focus-visible,.uf-d:focus-visible{outline:3px solid var(--u-foco);outline-offset:1px}
+.uf-lim{color:var(--u-ink3);font-weight:400}
+.uf-cal{padding:12px 14px 10px}
+.uf-cab{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2px;height:0;position:relative;z-index:1}
+.uf-nav{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--u-ink2);font-size:18px;line-height:1;cursor:pointer;margin-top:2px;padding:0}
+.uf-nav:hover{background:var(--u-hov)}
+.uf-metas{display:flex;gap:22px}
+.uf-mes{width:230px}
+.uf-tit{height:32px;display:flex;align-items:center;justify-content:center;font-weight:700;text-transform:capitalize}
+.uf-sem,.uf-g{display:grid;grid-template-columns:repeat(7,1fr)}
+.uf-sem span{text-align:center;color:var(--u-ink3);font-size:11px;font-weight:700;padding:4px 0}
+.uf-d,.uf-v{height:32px}
+.uf-d{position:relative;border:0;background:none;font:inherit;color:var(--u-ink);cursor:pointer;border-radius:0;transition:background .12s,color .12s}
+.uf-d:hover:not(:disabled):not(.uf-sel){background:var(--u-hov);border-radius:var(--u-rc)}
+.uf-d:disabled{color:var(--u-ink3);opacity:.35;cursor:default}
+.uf-d:disabled.uf-sel,.uf-d:disabled.uf-en{opacity:.7}
+.uf-d.uf-hoy{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.uf-d.uf-en{background:var(--u-accsoft)}
+.uf-d.uf-sel{background:var(--u-acc);color:var(--u-onacc);font-weight:700;border-radius:var(--u-rc);text-decoration:none}
+.uf-d.uf-ini{border-radius:var(--u-rc) 0 0 9px}.uf-d.uf-fin{border-radius:0 9px 9px 0}
+.uf-pie{min-height:26px;margin-top:6px;padding-top:8px;border-top:1.5px solid var(--u-line2);color:var(--u-ink2);font-weight:700;text-align:center}
+.uf-pie:empty{display:none}
+@media (max-width:559px){
+  .uf-pop.uf-hoja{left:0;right:0;bottom:0;top:auto;max-width:none;border-radius:20px 20px 0 0;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);max-height:85vh;overflow:auto}
+  .uf-pop.uf-hoja.uf-in{animation:uf-sube .22s cubic-bezier(.23,1,.32,1)}
+  @keyframes uf-sube{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .uf-lado{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1.5px solid var(--u-line);min-width:0}
+  .uf-mes{width:100%}.uf-d,.uf-v{height:40px}
+}
+@media (prefers-reduced-motion:reduce){.uf-pop.uf-in,.uf-pop.uf-hoja.uf-in{animation:none}.uf-d,.uf-trig{transition:none}}
+
+/* selector de hora */
+.uf-hora{padding:8px;gap:6px}
+.uf-col{display:flex;flex-direction:column;gap:2px;max-height:216px;overflow-y:auto;padding:2px;scrollbar-width:thin;min-width:58px}
+.uf-o{border:0;background:none;font:inherit;font-size:13px;padding:7px 10px;border-radius:var(--u-rc);cursor:pointer;color:var(--u-ink);text-align:center;white-space:nowrap;transition:background .12s}
+.uf-o:hover:not(.uf-sel){background:var(--u-hov)}
+.uf-o.uf-sel{background:var(--u-acc);color:var(--u-onacc);font-weight:700}
+.uf-o:focus-visible{outline:3px solid var(--u-foco);outline-offset:-1px}
+@media (max-width:559px){.uf-pop.uf-hoja.uf-hora{flex-direction:row;justify-content:center;padding:14px 12px calc(14px + env(safe-area-inset-bottom))}.uf-hora .uf-col{max-height:240px;flex:1}}
+
+/* Tema v1: Adcom amarillo + Poppins (compensar, uan, eia, iush, corpas, nexos, huevosoro) */
+[data-uf-tema=v1] .uf-trig,[data-uf-tema=v1] .uf-pop{--uf-ink:var(--fg,#050505);--uf-ink2:var(--fg-secondary,#4a4a47);--uf-ink3:var(--fg-muted,#656560);--uf-card:var(--raised,#fcfcfa);
+  --uf-line:var(--rule,rgba(5,5,5,.13));--uf-line2:var(--rule,rgba(5,5,5,.1));--uf-hov:var(--ground,#f4f4f1);--uf-acc:var(--yellow,#ffd400);--uf-accsoft:rgba(255,212,0,.3);--uf-onacc:#050505;
+  --uf-foco:var(--fg,#050505);--uf-r:var(--radius-sm,8px);--uf-rp:12px;--uf-rc:6px}
+[data-uf-tema=v1] .uf-trig{height:auto;min-height:30px;padding:5px 8px;font-size:12px;font-weight:400;gap:6px}
+[data-uf-tema=v1] .uf-trig:not(.uf-vacio){font-weight:500}
+/* Tema v2: Adcom DS (lima, Inter, píldora en lo que se toca y recto en lo que se lee) */
+[data-uf-tema=v2] .uf-trig,[data-uf-tema=v2] .uf-pop{--uf-ink:var(--sumi,#141414);--uf-ink2:var(--tinta-secundaria,#4a4a46);--uf-ink3:var(--tinta-suave,#6b6b66);--uf-card:var(--papel,#fff);
+  --uf-line:var(--piedra-borde,#d6d3cb);--uf-line2:var(--piedra,#e4e2dc);--uf-hov:var(--crema,#efede7);--uf-acc:var(--lima,#d8ff3d);--uf-accsoft:rgba(216,255,61,.4);--uf-onacc:var(--sumi,#141414);
+  --uf-foco:var(--sumi,#141414);--uf-r:var(--radius-pill,999px);--uf-rp:var(--radius-panel,6px);--uf-rc:var(--radius-card,4px)}
+[data-uf-tema=v2] .uf-trig{min-height:40px;height:auto;padding:0 16px;font-size:14px;font-weight:400;gap:8px}
+[data-uf-tema=v2] .uf-trig:not(.uf-vacio){font-weight:500}
+[data-uf-tema=v2] .uf-d.uf-hoy{text-decoration-thickness:2px}
+@media (max-width:960px){[data-uf-tema=v2] .fg.fecha .uf-trig{width:100%;justify-content:flex-start;min-height:40px;font-size:15px}}
+.uf-fuera{display:none!important}
