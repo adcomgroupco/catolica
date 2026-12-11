@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../assets/ds/tokens.css">
 <link rel="stylesheet" href="../assets/ds/bundle.css">
 <link rel="stylesheet" href="../assets/ds/adcom-dash.css">
+<link rel="stylesheet" href="tableros-catolica.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
@@ -85,9 +86,10 @@ tr.grp td:first-child{padding-left:34px}
 <aside class="rail" id="rail" aria-label="Navegación del tablero">
   <a class="rail-brand" href="../index.html" aria-label="Adcom, inicio"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></a>
   <div class="rail-client"><small>Cliente</small><strong>Universidad Católica de Colombia</strong></div>
-  <nav class="rail-nav"><small>Secciones</small>
+  <nav class="rail-pages" aria-label="Tableros de Católica"><small>Tableros</small><a href="resumen-catolica.html">Resumen</a><a href="tablero-catolica.html" data-pg="p">Pauta</a><a href="tablero-catolica-general.html" aria-current="page" data-pg="g">Todas las fuentes</a><a href="semaforo-gestion-catolica.html" data-pg="s">Gestión comercial</a></nav>
+  <nav class="rail-nav"><small>En esta página</small>
     <a href="#sec-resumen">Resumen</a><a href="#sec-embudo">Embudo</a><a href="#sec-mensual">Evolución mensual</a><a href="#sec-periodo">Embudo por periodo</a><a href="#evolucion">Fuente y medio</a><a href="#sec-mas">Más tableros</a></nav>
-  <div class="rail-foot"><span class="last-upd" id="last-upd"></span><button class="tbtn" onclick="load()">Actualizar datos</button></div>
+  <div class="rail-foot"><span class="last-upd" id="last-upd"></span><button class="tbtn" onclick="location.reload()">Actualizar datos</button></div>
 </aside>
 <div class="col">
 <header class="topbar"><div class="in">
@@ -149,53 +151,12 @@ tr.grp td:first-child{padding-left:34px}
 </div>
 </div>
 <script src="../assets/ds/adcom-dash.js"></script>
+<script src="datos-catolica.js"></script>
 <script>
-const SHEET_ID = '1uIBe2IadpAWIpVbqUp0RO8THfEw8Mjlrl_1VvORw_rs';
-const GID_ASP = 40171782, GID_ADM = 2049412307;
-// Todo va agrupado en la hoja (la de aspirantes pesa ~17 MB): nunca se leen filas de personas.
-const SRC = {
-  lead: { gid: GID_ASP, tq: "select toDate(B), C, G, D, count(A) group by toDate(B), C, G, D" },
-  pre:  { gid: GID_ADM, tq: "select toDate(L), E, J, F, count(A) where L is not null group by toDate(L), E, J, F" },
-  ins:  { gid: GID_ADM, tq: "select toDate(M), E, J, F, count(A) where M is not null group by toDate(M), E, J, F" },
-  adm:  { gid: GID_ADM, tq: "select toDate(N), E, J, F, count(A) where N is not null group by toDate(N), E, J, F" },
-  mat:  { gid: GID_ADM, tq: "select toDate(O), E, J, F, count(A) where O is not null and D != 'Cancelado' group by toDate(O), E, J, F" }
-};
-const ETAPAS = [['lead','Leads'],['pre','Preinscritos'],['ins','Inscritos'],['adm','Admitidos'],['mat','Matriculados']];
-const FUENTES = ['Pauta','Remarketing','Orgánico','PAW','Eventos','Presencial','Otros digitales'];
-const NIVELES = ['Pregrado','Posgrado','Sin nivel'];
-const MEDIOS = ['Facebook','Google','YouTube','TikTok','ChatGPT','Otros'];
-const COLOR_MED = {'Facebook':'#3b5bc9','Google':'#e3a600','YouTube':'#b0413a','TikTok':'#1c8c83','ChatGPT':'#4a4a46','Otros':'#c4c1b8'};
-const COLOR = {'Pauta':'#3b5bc9','Remarketing':'#d9822b','Orgánico':'#2f9e5f','PAW':'#7457c4','Eventos':'#d65a9a','Presencial':'#1c8c83','Otros digitales':'#c4c1b8'};
+const { iso } = CATOLICA.util;
+const { ETAPAS, FUENTES, NIVELES, MEDIOS, COLOR_MED, COLOR, EV, MAXD } = CATOLICA.gen;
 
-const norm = s => String(s||'').trim().toLowerCase();
-function familia(s){
-  const t = norm(s);
-  if(t === 'trafico_pago') return 'Pauta';
-  if(t === 'remarketing') return 'Remarketing';
-  if(t === 'trafico_organico' || t === 'organico') return 'Orgánico';
-  if(t === 'paw') return 'PAW';
-  if(t.startsWith('eventos') || t === 'ferias') return 'Eventos';
-  if(t.startsWith('visita_presencial')) return 'Presencial';
-  return 'Otros digitales';
-}
-// El medio sale de la campaña del aspirante (Facebook_Ads, Google_Pmax, Tiktok_Ads, chat-gpt...); las de remarketing lo traen al final del nombre
-function medioDe(s){
-  const t = norm(s);
-  if(t.includes('chat-gpt') || t.includes('chatgpt')) return 'ChatGPT';
-  if(t.includes('tiktok')) return 'TikTok';
-  if(t.includes('youtube')) return 'YouTube';
-  if(t.includes('google')) return 'Google';
-  if(t.includes('facebook') || t.startsWith('meta') || t.startsWith('instagram') || t === 'ig' || t === 'fb') return 'Facebook';
-  return 'Otros';
-}
-function nivelDe(s){
-  const t = norm(s);
-  if(t === 'pregrado' || t === 'profesional universitario') return 'Pregrado';
-  if(t === 'posgrado' || t === 'especialización' || t === 'especializacion' || t === 'maestría' || t === 'maestria' || t === 'doctorado') return 'Posgrado';
-  return 'Sin nivel';
-}
 const pad = n => String(n).padStart(2,'0');
-function iso(v){ const m = String(v||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : '' }
 function lunes(d){ const x = new Date(d + 'T12:00:00'); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}` }
 const fN = n => Math.round(n).toLocaleString('es-CO');
 const fP = (a, b) => b > 0 ? (a / b * 100).toLocaleString('es-CO', {maximumFractionDigits: 1}) + '%' : '<span class="muted">sin leads</span>';
@@ -205,43 +166,14 @@ const semTxt = d => { const x = new Date(d + 'T12:00:00'); return x.getDate() + 
 const bucket = (d, g) => g === 'm' ? d.slice(0, 7) : lunes(d);
 const bucketTxt = (b, g) => g === 'm' ? mesTxt(b) : semTxt(b);
 
-// ── Carga (CSV en la web, JSONP abriendo el archivo local) ───────────────────
-let SEQ = 0;
-function fetchTab(src){ return location.protocol.startsWith('http') ? fetchCSV(src) : fetchJSONP(src) }
-function fetchCSV({gid, tq}){ return new Promise((ok, ko) => {
-  const u = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1&tq=${encodeURIComponent(tq)}&_=${Date.now()}`;
-  Papa.parse(u, {download:true, header:false, skipEmptyLines:true, complete: r => ok(r.data.slice(1)), error: ko }) }) }
-function fetchJSONP({gid, tq}){ return new Promise((ok, ko) => {
-  const cb = `__gen_${Date.now()}_${++SEQ}`, s = document.createElement('script');
-  const t = setTimeout(() => { cleanup(); ko(new Error('timeout')) }, 60000);
-  const cleanup = () => { clearTimeout(t); s.remove(); delete window[cb] };
-  window[cb] = res => { cleanup();
-    if(res?.status !== 'ok' || !res.table) return ko(new Error('Respuesta inválida'));
-    const cols = res.table.cols || [];
-    ok((res.table.rows || []).map(row => cols.map((col, i) => { const c = row.c?.[i];
-      if(!c || c.v === null || c.v === undefined) return '';
-      if(col.type === 'date' || col.type === 'datetime'){ if(c.f) return c.f; const m = String(c.v).match(/^Date\((\d+),(\d+),(\d+)/); if(m) return `${m[1]}-${+m[2]+1}-${m[3]}` }
-      return c.v }))) };
-  const u = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`);
-  u.searchParams.set('tqx', `out:json;responseHandler:${cb}`); u.searchParams.set('gid', gid); u.searchParams.set('headers', '1'); u.searchParams.set('tq', tq); u.searchParams.set('_', Date.now());
-  s.src = u.toString(); s.async = true; s.onerror = () => { cleanup(); ko(new Error('red')) }; document.head.appendChild(s) }) }
-
-// EV: una fila por día, fuente, nivel y etapa
-let EV = [], MAXD = {}, CHARTS = {}, MS = {}, METRICA = 'lead', G_EMB = 'm', G_SEM = 's', FILAS = 'fu', ABIERTAS = new Set();
+let CHARTS = {}, MS = {}, METRICA = 'lead', G_EMB = 'm', G_SEM = 's', FILAS = 'fu', ABIERTAS = new Set();
 const SEL = { fu: new Set(FUENTES), med: new Set(MEDIOS), niv: new Set(NIVELES) };
 
-function load(){
-  document.getElementById('loading').style.display = 'flex';
-  Promise.all(ETAPAS.map(([k]) => fetchTab(SRC[k]))).then(res => {
-    EV = []; MAXD = {};
-    res.forEach((rows, i) => { const k = ETAPAS[i][0];
-      rows.forEach(x => { const d = iso(x[0]); if(!d) return;
-        EV.push({ d, fu: familia(x[1]), niv: nivelDe(x[2]), med: medioDe(x[3]), st: k, n: +x[4] || 0 });
-        if(!MAXD[k] || d > MAXD[k]) MAXD[k] = d }) });
-    document.getElementById('last-upd').textContent = 'Datos cargados: ' + new Date().toLocaleString('es-CO', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-    alertas(); rango('2026'); aplicarUrl(); document.getElementById('loading').style.display = 'none';
-  }).catch(() => { document.getElementById('ld-msg').textContent = 'No se pudo leer la hoja de Católica' });
-}
+const fail = msg => { document.getElementById('ld-msg').textContent = msg };
+CATOLICA.cargar('gen').then(() => {
+  document.getElementById('last-upd').textContent = 'Datos cargados: ' + new Date().toLocaleString('es-CO', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  alertas(); rango('2026'); aplicarUrl(); document.getElementById('loading').style.display = 'none';
+}).catch(e => fail(e.message));
 function alertas(){
   const a = document.getElementById('alerta'), msg = [];
   if(MAXD.lead && MAXD.mat){
@@ -269,9 +201,9 @@ function buildMs(id, nombre, opts, set, color){
 }
 document.addEventListener('click', () => document.querySelectorAll('.ms.open').forEach(m => m.classList.remove('open')));
 
-// Enlace desde el tablero semanal: ?niv=Posgrado&desde=2026-01-01&hasta=2026-11-04&g=m#evolucion
+// Enlace desde el tablero de pauta o el Resumen: ?nivel=Posgrado&desde=2026-01-01&hasta=2026-11-04&g=m#evolucion
 function aplicarUrl(){
-  const p = new URLSearchParams(location.search), niv = p.get('niv'), d = p.get('desde'), h = p.get('hasta'), g = p.get('g');
+  const p = new URLSearchParams(location.search), niv = p.get('niv') || p.get('nivel'), d = p.get('desde'), h = p.get('hasta'), g = p.get('g');
   if(niv === 'Pregrado' || niv === 'Posgrado'){ SEL.niv.clear(); SEL.niv.add(niv); MS['ms-niv']() }
   if(/^\d{4}-\d{2}-\d{2}$/.test(d || '') && /^\d{4}-\d{2}-\d{2}$/.test(h || '')){
     document.getElementById('f-desde').value = d; document.getElementById('f-hasta').value = h;
@@ -385,7 +317,6 @@ buildMs('ms-med', 'Medio', MEDIOS, SEL.med, COLOR_MED);
 buildMs('ms-niv', 'Nivel', NIVELES, SEL.niv);
 ['f-desde', 'f-hasta'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.remove('on')); render() }));
 document.querySelectorAll('.qbtn[data-q]').forEach(b => b.addEventListener('click', () => rango(b.dataset.q)));
-load();
 </script>
 <script src="../assets/ui-fechas/ui-fechas.js?v=1"></script>
 <script src="../assets/ui-fechas/ui-fechas-auto-adcom.js?v=1"></script>

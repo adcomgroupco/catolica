@@ -1,0 +1,45 @@
+/* Navegación entre los tableros de Católica (Resumen, Pauta, Todas las fuentes, Gestión comercial) y piezas que usa el Resumen */
+.rail-pages { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--space-6); padding-bottom: var(--space-4); border-bottom: 1px solid var(--piedra); }
+.rail-pages small { font-size: 13px; color: var(--txt-suave); margin-bottom: 6px; }
+.rail-pages a { display: flex; align-items: center; min-height: 40px; padding: 0 0 0 14px; font-size: 14px; color: var(--tinta-secundaria); text-decoration: none; border-left: 2px solid transparent; }
+.rail-pages a:hover { color: var(--sumi); }
+.rail-pages a[aria-current="page"] { color: var(--sumi); font-weight: 500; border-left-color: var(--lima); }
+.ver { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); background: var(--lima); color: var(--sumi); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.ver:hover { background: var(--sumi); color: var(--papel); }
+.sec-h .ver { margin-top: var(--space-3); align-self: flex-start; justify-self: start; width: fit-content; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.d-v { background: var(--est-ok-barra); } .d-a { background: var(--est-medio-barra); } .d-r { background: var(--est-mal-barra); }
+.stack { display: flex; height: 12px; border-radius: 2px; overflow: hidden; background: var(--piedra); }
+.stack i { display: block; height: 100%; }
+.stack i.v { background: var(--est-ok-barra); } .stack i.a { background: var(--est-medio-barra); } .stack i.r { background: var(--est-mal-barra); }
+.gest { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); }
+.gest .card { padding: 24px; }
+.gest h3 { font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: -0.02em; margin: 0 0 4px; }
+.gest .nota { font-size: 13px; color: var(--txt-suave); margin: 0 0 var(--space-4); }
+.gest .leg { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--tinta-secundaria); font-variant-numeric: tabular-nums; }
+.gest .leg b { font-weight: 500; color: var(--sumi); }
+.gest .linea { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--piedra); font-size: 14px; color: var(--tinta-secundaria); }
+.gest .linea b { color: var(--sumi); font-weight: 500; font-variant-numeric: tabular-nums; }
+.gest .grande { font-family: var(--font-display); font-weight: 300; font-size: 44px; letter-spacing: -0.04em; line-height: 1.05; margin: 14px 0 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .gest { grid-template-columns: 1fr; } }
+/* fuentes del CRM: pauta, orgánico y otras */
+.stack.fu { height: 14px; margin: 14px 0 6px; }
+.stack.fu i.p { background: var(--sumi); } .stack.fu i.o { background: var(--s-organico); } .stack.fu i.x { background: var(--piedra-borde); }
+.fu-card { padding: 24px; }
+.fu-card .stat-l { font-size: 14px; color: var(--tinta-secundaria); }
+.fu-card .stat-n { font-family: var(--font-display); font-weight: 300; font-size: 44px; letter-spacing: -0.04em; line-height: 1.05; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.fu-card .fu-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--piedra); font-size: 14px; color: var(--tinta-secundaria); font-variant-numeric: tabular-nums; }
+.fu-card .fu-row:first-of-type { margin-top: 12px; }
+.fu-card .fu-row b { margin-left: auto; font-weight: 500; color: var(--sumi); }
+.fu-card .fu-row span.pc { min-width: 52px; text-align: right; }
+.sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sq.p { background: var(--sumi); } .sq.o { background: var(--s-organico); } .sq.x { background: var(--piedra-borde); }
+.leyenda-sem { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--tinta-secundaria); margin: 0 0 var(--space-4); }
+
+/* gráficas de ejecución de metas y comparación de periodos */
+.ej-card { padding: 24px; }
+.ej-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--space-4); }
+.ej-tools .sep { width: 1px; height: 22px; background: var(--piedra); margin: 0 6px; }
+.ej-tools .qbtn[disabled] { opacity: .4; cursor: default; }
+.chart-wrap.tall { height: 420px; position: relative; }
+@media (max-width: 700px) { .chart-wrap.tall { height: 340px; } .ej-card { padding: 16px; } }

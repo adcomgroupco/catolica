@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Resumen Católica · Adcom</title>
+<link rel="icon" type="image/png" href="../assets/favicon-adcom.png">
+<link rel="apple-touch-icon" href="../assets/ds/logos/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/ds/fonts.css">
+<link rel="stylesheet" href="../assets/ds/tokens.css">
+<link rel="stylesheet" href="../assets/ds/bundle.css">
+<link rel="stylesheet" href="../assets/ds/adcom-dash.css">
+<link rel="stylesheet" href="tableros-catolica.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="stylesheet" href="../assets/ui-fechas/ui-fechas.css?v=1">
+</head>
+<body class="dash ad-root">
+<div id="loading"><div class="ld-logo"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></div><div class="spinner" aria-hidden="true"></div><div id="ld-msg" role="status">Cargando datos…</div></div>
+<div class="shell">
+<aside class="rail" id="rail" aria-label="Navegación del tablero">
+  <a class="rail-brand" href="../index.html" aria-label="Adcom, inicio"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></a>
+  <div class="rail-client"><small>Cliente</small><strong>Universidad Católica de Colombia</strong></div>
+  <nav class="rail-pages" aria-label="Tableros de Católica"><small>Tableros</small><a href="resumen-catolica.html" aria-current="page">Resumen</a><a href="tablero-catolica.html" data-pg="p">Pauta</a><a href="tablero-catolica-general.html" data-pg="g">Todas las fuentes</a><a href="semaforo-gestion-catolica.html" data-pg="s">Gestión comercial</a></nav>
+  <nav class="rail-nav"><small>En esta página</small>
+    <a href="#sec-fuentes">Leads y matrículas por fuente</a><a href="#sec-pauta">Pauta</a><a href="#sec-embudo">Embudo de pauta</a><a href="#sec-gestion" id="nav-gestion">Gestión comercial</a><a href="#sec-nivel">Por nivel</a><a href="#sec-mes">Por mes</a><a href="#sec-ejec">Ejecución de metas</a><a href="#sec-cmp">Comparación de periodos</a></nav>
+  <div class="rail-foot">Datos cargados: <span id="last-upd-side">—</span><button class="tbtn" onclick="location.reload()">Actualizar datos</button></div>
+</aside>
+<div class="col">
+<header class="topbar"><div class="in">
+  <div class="tb-row"><button class="tbtn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="rail">Menú</button><button class="tbtn menu-btn" id="filtros-btn" aria-expanded="false" aria-controls="filtros-wrap">Filtros</button>
+    <div id="quick" class="fg"></div><span class="f-sep"></span>
+    <div class="fg fecha"><label class="fl" for="f-desde">Desde</label><input type="date" id="f-desde" onchange="onDate()"></div>
+    <div class="fg fecha"><label class="fl" for="f-hasta">Hasta</label><input type="date" id="f-hasta" onchange="onDate()"></div>
+    <span class="last-upd" id="last-upd"></span></div>
+  <div class="tb-row filtros" id="filtros-wrap">
+    <div class="fg"><label class="fl" for="f-nivel">Nivel</label><select id="f-nivel" onchange="render()"><option value="">Pregrado y posgrado</option><option>Pregrado</option><option>Posgrado</option></select></div>
+    <button class="btn-reset" onclick="resetFilters()">Limpiar filtros</button></div>
+</div></header>
+<main class="in">
+<section class="hero"><p class="lead"><span id="rango-note"></span></p></section>
+
+<section class="sec sec-line" id="sec-fuentes" style="margin-top:0">
+  <header class="sec-h"><h2>Leads y matrículas por fuente</h2><a class="ver" id="ver-gen" href="tablero-catolica-general.html">Ver detalle ›</a></header>
+<div class="three-col" id="fuente-cards"></div>
+</section>
+
+<section class="sec sec-line" id="sec-pauta">
+  <header class="sec-h"><h2>Pauta</h2><a class="ver" id="ver-pauta" href="tablero-catolica.html">Ver detalle ›</a></header>
+<div id="kpi-grid"></div>
+</section>
+
+<section class="sec sec-line" id="sec-embudo">
+  <header class="sec-h"><h2>Embudo de pauta</h2></header>
+<div class="card funnel" id="funnel"></div>
+</section>
+
+<section class="sec sec-line" id="sec-gestion">
+  <header class="sec-h"><h2>Gestión comercial</h2><a class="ver" id="ver-sem" href="semaforo-gestion-catolica.html">Ver detalle ›</a></header>
+<p class="leyenda-sem"><span><span class="dot d-v"></span>Dentro del tiempo</span><span><span class="dot d-a"></span>Cerca del límite</span><span><span class="dot d-r"></span>Pasó el límite</span></p>
+<div class="gest" id="gest"></div>
+</section>
+
+<section class="sec sec-line" id="sec-nivel">
+  <header class="sec-h"><h2>Por nivel</h2></header>
+<div class="card tcard"><div class="tscroll"><table><thead id="nivel-head"></thead><tbody id="nivel-body"></tbody></table></div></div>
+</section>
+
+<section class="sec sec-line" id="sec-mes">
+  <header class="sec-h"><h2>Por mes</h2></header>
+<div class="charts-3"><div class="card chart-card"><div class="chart-cap"><b>Leads CRM</b><span>por fuente</span></div><div class="chart-wrap"><canvas id="chart-fu-l" data-label="Leads CRM por mes y fuente, apilados"></canvas></div></div><div class="card chart-card"><div class="chart-cap"><b>Matrículas</b><span>por fuente</span></div><div class="chart-wrap"><canvas id="chart-fu-m" data-label="Matrículas por mes y fuente, apiladas"></canvas></div></div><div class="card chart-card"><div class="chart-cap"><b>Inversión en pauta</b></div><div class="chart-wrap"><canvas id="chart-inv-m" data-label="Inversión en pauta por mes"></canvas></div></div></div>
+</section>
+
+<section class="sec sec-line" id="sec-ejec">
+  <header class="sec-h"><h2 id="ej-tit">Ejecución de metas</h2></header>
+<div class="card chart-card ej-card"><div class="ej-tools" id="ej-tools"></div><div class="chart-wrap tall"><canvas id="chart-ej" data-label="Ejecución semanal contra la meta de pauta"></canvas></div></div>
+</section>
+
+<section class="sec sec-line" id="sec-cmp">
+  <header class="sec-h"><h2 id="cmp-tit">Comparación de periodos</h2></header>
+<div class="card chart-card ej-card"><div class="ej-tools" id="cmp-tools"></div><div class="chart-wrap tall"><canvas id="chart-cmp" data-label="Comparación semanal contra el periodo anterior"></canvas></div></div>
+</section>
+
+<section class="sec sec-line"><div class="card"><details class="notas"><summary>Cómo se calcula</summary><div class="foot-note">
+  <b>Todas las fuentes</b>: leads y matrículas del CRM (CRM_ASPIRANTES y CRM_ADMISIONES) de pregrado y posgrado; pauta es la fuente "Trafico_Pago" y las matrículas, sin cancelados, van en su fecha de matrícula. <b>Pauta</b>: inversión de RESUMEN GENERAL; la inversión incluye branding y eventos, pero el costo por etapa, la ejecución de metas y la comparación de periodos usan solo las campañas de conversión. Educación continua (cursos y seminarios) no entra en ningún cálculo de esta página: tiene su sección en Pauta.
+  <b>Metas</b>: proporcionales a los días elegidos; consumo y leads siguen la curva mensual del forecast (pestaña MENSUAL) y matrículas, la meta del periodo repartida por días. <b>Gestión comercial</b>: aspirantes y admisiones del periodo que ingresaron en el rango; verde, amarillo y rojo según los tiempos del semáforo.
+  <b>Cumplimiento</b>: rojo menos de 50 %, naranja de 50 a 70 %, verde desde 70 %; no se muestra en las semanas con meta menor al 10 % de la mayor.
+</div></details></div></section>
+<footer class="pie"><span>&nbsp;</span><span>Adcom · Brand Group</span></footer>
+</main>
+</div>
+</div>
+<script src="../assets/ds/adcom-dash.js"></script>
+<script src="datos-catolica.js"></script>
+<script src="resumen-catolica.js"></script>
+<script src="../assets/ui-fechas/ui-fechas.js?v=1"></script>
+<script src="../assets/ui-fechas/ui-fechas-auto-adcom.js?v=1"></script>
+</body>
+</html>

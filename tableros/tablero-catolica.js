@@ -1,202 +1,28 @@
-/* Tablero de pauta de Católica: lectura, homologación y render. La capa visual está en assets/ds. */
-const SHEET_ID = '1uIBe2IadpAWIpVbqUp0RO8THfEw8Mjlrl_1VvORw_rs';
-// CRM_ASPIRANTES pesa ~17 MB completa: se piden solo las columnas y filas de pauta.
-const SRC = {
-  rg:    { gid: 1551290449 },
-  asp:   { gid: 40171782, tq: "select B,C,D,E,F,H,I where C='Trafico_Pago'" },
-  adm:   { gid: 2049412307 },
-  metas: { gid: 2109044138 },
-  // metas mensuales por nivel (MENSUAL, la llena el script del forecast)
-  mens:  { gid: 400336343 },
-  // aspirantes de las demás fuentes, agrupados por día (la pestaña completa pesa ~17 MB)
-  fu:    { gid: 40171782, tq: "select toDate(B), C, H, I, count(A) where C != 'Trafico_Pago' group by toDate(B), C, H, I" },
-};
-const FUENTE_PAUTA = 'Trafico_Pago';
-const MESES = ['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-// Las metas y presupuestos salen solo de este periodo; las fechas del tablero no cambian con él.
-const META_PER = '2027-1';
-// Con el botón del periodo encendido la meta es la total del periodo; lo logrado se sigue contando por las fechas elegidas.
-let META_TOTAL = true;
-let MENS = [];
-const NIVELES = ['Pregrado','Posgrado','General'];
-const CANALES = ['Facebook','Google','TikTok','Programática','ChatGPT'];
-
-let RAW = [], METAS = [], PERIODOS = {}, DISP = {}, BRAND = [], BRAND_METAS = [], EC = [], EC_METAS = [];
-const CANAL_ORDER = CANALES, CANAL_LBL = {Facebook:'Meta Ads', Google:'Google Ads', TikTok:'TikTok', 'Programática':'Programática', ChatGPT:'ChatGPT Ads'};
+/* Tablero de pauta de Católica: filtros y render. La lectura de la hoja y los cálculos están en datos-catolica.js; la capa visual está en assets/ds. */
+const { MESES, esc, fCOP, fN, fP, div, fDate, days, addDays, weekStart, todayISO, cls, bgc, difCls, norm } = CATOLICA.util;
+const { META_PER, opt, NIVELES, CANALES, CANAL_ORDER, CANAL_LBL, GEN_ORDER, RAW, EC, EC_METAS, PERIODOS, FUE, D, Z, LCM, NUM, add, M, share, pasa, entradas, metaMensual, filasRango, groupRows, brand } = CATOLICA.pauta;
 let SORT = {col: 'inv', dir: -1}, OPEN = {}, CHART = null, CHART_INV = null, CHART_MAT = null, QUICK = '', EVO = 'mes';
 
-// ── Parsers y formato ─────────────────────────────────────────────────────────
-function num(v){ if(typeof v === 'number') return isFinite(v) ? v : 0;
-  const s = String(v ?? '').replace(/[$\s%]/g,''); if(!s) return 0;
-  return parseFloat(s.indexOf(',') >= 0 ? s.replace(/\./g,'').replace(',','.') : s.replace(/\./g,'')) || 0 }
-function iso(v){ const m = String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-  const i = String(v||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-  return i ? `${i[1]}-${i[2].padStart(2,'0')}-${i[3].padStart(2,'0')}` : '' }
-function norm(s){ return String(s||'').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'') }
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fCOP = n => (n && isFinite(n)) ? '$' + Math.round(n).toLocaleString('es-CO') : '—';
-const fN = n => (n && isFinite(n)) ? (Math.abs(n) < 10 && n % 1 ? n.toLocaleString('es-CO',{maximumFractionDigits:1}) : Math.round(n).toLocaleString('es-CO')) : '—';
-const fP = n => (n === null || !isFinite(n)) ? '—' : (n*100).toLocaleString('es-CO',{maximumFractionDigits:1}) + '%';
-const div = (a,b) => b ? a/b : null;
-const fDate = s => { const p = s.split('-'); return `${+p[2]} ${MESES[+p[1]]}` };
-function days(a,b){ return Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1 }
-function addDays(s,n){ const d = new Date(Date.parse(s) + n*864e5); return d.toISOString().slice(0,10) }
-function weekStart(s){ const d = new Date(Date.parse(s)); const w = (d.getUTCDay() + 6) % 7; return addDays(s, -w) }
-const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10) };
-function cls(p){ return p === null ? 't-mute' : p >= .8 ? 't-pos' : p >= .5 ? 't-mid' : 't-neg' }
-function bgc(p){ return p >= .8 ? 'bg-pos' : p >= .5 ? 'bg-mid' : 'bg-neg' }
-function difCls(d){ return d === null ? 't-mute' : Math.abs(d) <= .1 ? 't-pos' : Math.abs(d) <= .25 ? 't-mid' : 't-neg' }
-
-// ── Homologación ─────────────────────────────────────────────────────────────
-// La llave ignora tildes, comas, mayúsculas y espacios; los alias cubren nombres que cambian entre fuentes.
-const pkey = s => norm(s).replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const PROG_CANON = [
-  ['Especialización en Compliance y Derecho de los Negocios', ['Especializacion en Compliace y Derecho de los Negocios', 'Especialización Compliance y Derecho de los Negocios']],
-  ['Especialización en Formulación, Evaluación Social y Económica de Proyectos', ['Especialización en Formulación y Evaluación Social y Económica de Proyectos']],
-  ['Maestría en Derecho y Ciencias Políticas', ['Maestría en Derecho y Ciencia Política']],
-  ['Administración de Empresas e Inteligencia de Negocios', ['Administración de Empresas']],
-  ['Maestría en Gestión Económica y Evaluación de Impacto', []],
-  ['Especialización en Psicología Clínica', []],
-];
-const ALIAS = {};
-PROG_CANON.forEach(([c, al]) => [c, ...al].forEach(n => ALIAS[pkey(n)] = c));
-function prog(s){ // llave del programa; guarda el nombre a mostrar (el que tenga más tildes)
-  let t = String(s||'').trim();
-  // las campañas generales llegan como "Campaña General" (pauta) o "Campaña general Pregrados" (metas)
-  if(/^CAMPANA GENERAL( PREGRADOS| POSGRADOS)?$/.test(pkey(t))) t = 'Campaña general';
-  const canon = ALIAS[pkey(t)], k = pkey(canon || t);
-  const acc = x => (String(x).match(/[^\x00-\x7F]/g)||[]).length, up = x => /^[a-záéíóú]/.test(x) ? 0 : 1;
-  if(canon) DISP[k] = canon; else if(!DISP[k] || up(t) > up(DISP[k]) || (up(t) === up(DISP[k]) && acc(t) > acc(DISP[k]))) DISP[k] = t;
-  return k }
-const D = k => DISP[k] || k;
-// Campañas de leads sin programa: se quedan en su nivel, en su propio grupo.
-const esGeneral = nm => /^CAMPANA|^ESPECIALIZACIONES /.test(pkey(nm));
-const nivelDe = s => { const t = norm(s); return t.startsWith('PREGRADO') || t.startsWith('PROFESIONAL') ? 'Pregrado' : t.startsWith('POSGRADO') || /ESPECIALIZ|MAESTR|DOCTORADO/.test(t) ? 'Posgrado' : t.startsWith('GENERAL') ? 'General' : '' };
-// Educación continua: modalidad Curso / Seminario (y similares); va en su propia sección
-const esEC = s => /^(CURSO|SEMINARIO|DIPLOMADO|TALLER|EDUCON|EDUCACION CONTINUA)/.test(norm(s));
-const grupoEC = s => { const t = norm(s); return t.startsWith('CURSO') ? 'Cursos' : t.startsWith('SEMINARIO') ? 'Seminarios' : t.startsWith('DIPLOMADO') ? 'Diplomados' : t.startsWith('TALLER') ? 'Talleres' : 'Otros' };
-// jornada de la campaña de pauta: la nocturna lleva "Nocturna" en el nombre
-const jornadaDe = s => /NOCTURN/.test(norm(s)) ? 'Nocturna' : 'Diurna';
-const SIN_PROG = 'Sin programa definido';
-function grupoDe(niv, nm, gen){
-  if(gen) return 'Campañas generales';
-  if(niv === 'Pregrado') return 'Pregrados';
-  if(/^ESPECIALIZACI/.test(pkey(nm))) return 'Especializaciones';
-  if(/^MAESTR/.test(pkey(nm))) return 'Maestrías';
-  if(/^DOCTORADO/.test(pkey(nm))) return 'Doctorados';
-  return 'Otros posgrados' }
-const GEN_ORDER = ['Otros posgrados', 'Campañas generales'];
-function canal(s){ const t = norm(s);
-  if(t.startsWith('FACEBOOK') || t.startsWith('META') || t.startsWith('INSTAGRAM')) return 'Facebook';
-  if(t.startsWith('GOOGLE')) return 'Google'; if(t.startsWith('TIKTOK')) return 'TikTok'; if(t.startsWith('PROGRAMATICA')) return 'Programática';
-  if(/^CHAT-?GPT/.test(t)) return 'ChatGPT';
-  return 'Otro' }
-
-// ── Carga (JSONP de gviz: funciona también abriendo el archivo local) ─────────
-let SEQ = 0;
-function gvizRows(res){
-  if(res?.status !== 'ok' || !res.table) throw new Error('Respuesta inválida de Google Sheets');
-  const cols = res.table.cols || [];
-  return (res.table.rows || []).map(row => cols.map((col, i) => { const c = row.c?.[i];
-    if(!c || c.v === null || c.v === undefined) return '';
-    if(col.type === 'date' || col.type === 'datetime'){ if(c.f) return c.f; const m = String(c.v).match(/^Date\((\d+),(\d+),(\d+)/); if(m) return `${m[3]}/${+m[2]+1}/${m[1]}` }
-    return c.v }));
-}
-// En la web se lee CSV (trae todas las celdas). Abriendo el archivo local no hay CORS, así que se usa
-// JSONP, que deja vacías las celdas de tipo distinto al resto de la columna.
-function fetchTab(src){ return location.protocol.startsWith('http') ? fetchCSV(src) : fetchJSONP(src) }
-function fetchCSV({gid, tq}){ return new Promise((ok, ko) => {
-  const u = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1${tq ? '&tq=' + encodeURIComponent(tq) : ''}&_=${Date.now()}`;
-  Papa.parse(u, {download:true, header:false, skipEmptyLines:true, complete: r => ok(r.data.slice(1)), error: ko }) }) }
-function fetchJSONP({gid, tq}){ return new Promise((ok, ko) => {
-  const cb = `__cat_${Date.now()}_${++SEQ}`, s = document.createElement('script');
-  const t = setTimeout(() => { cleanup(); ko(new Error('timeout')) }, 30000);
-  const cleanup = () => { clearTimeout(t); s.remove(); delete window[cb] };
-  window[cb] = r => { cleanup(); try{ ok(gvizRows(r)) } catch(e){ ko(e) } };
-  const u = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`);
-  u.searchParams.set('tqx', `out:json;responseHandler:${cb}`); u.searchParams.set('gid', gid); u.searchParams.set('headers', '1'); u.searchParams.set('_', Date.now());
-  if(tq) u.searchParams.set('tq', tq);
-  s.src = u.toString(); s.async = true; s.onerror = () => { cleanup(); ko(new Error('red')) }; document.head.appendChild(s) }) }
-function load(){
-  document.getElementById('loading').style.display = 'flex';
-  document.getElementById('ld-msg').textContent = 'Cargando datos...';
-  Promise.all([fetchTab(SRC.rg), fetchTab(SRC.asp), fetchTab(SRC.adm), fetchTab(SRC.metas), fetchTab(SRC.fu), fetchTab(SRC.mens).catch(() => [])]).then(([rg, asp, adm, metas, fu, mens]) => {
-    // MENSUAL: Periodo | Fecha (1.º del mes) | Mes | Nivel | % Mes | Presupuesto | Meta leads | CPL meta. Solo Pregrado y Posgrado (branding y educación continua van aparte)
-    MENS = mens.map(x => ({ mes: iso(x[1]).slice(0,7), niv: String(x[3]||'').trim(), ppto: num(x[5]), lm: num(x[6]) })).filter(m => m.mes && (m.niv === 'Pregrado' || m.niv === 'Posgrado'));
-    build(rg, asp, adm, metas, fu); prepare();
-    const t = new Date().toLocaleString('es-CO', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-    document.getElementById('last-upd').textContent = 'Datos cargados: ' + t;
-    document.getElementById('last-upd-side').textContent = t;
-    document.getElementById('loading').style.display = 'none';
-  }).catch(() => { document.getElementById('ld-msg').textContent = 'No se pudo leer la hoja de Católica. Prueba actualizar en un momento.' });
-}
-
-function build(rg, asp, adm, metas, fu){
-  RAW = []; METAS = []; PERIODOS = {}; DISP = {}; BRAND = []; BRAND_METAS = []; FUE = []; EC = []; EC_METAS = [];
-  const fuenteDe = s => s === FUENTE_PAUTA ? 'Pauta' : s === 'Trafico_Organico' ? 'Orgánico' : 'Otras fuentes';
-  const perDe = v => { const s = String(v||'').trim(), m = s.match(/^(\d{4})-(\d{1,2})-1$/); return m ? m[1] + '-' + m[2] : s };
-  // demás fuentes (agrupado): fecha | fuente | nivel de formación | periodo | conteo
-  fu.forEach(x => { const d = iso(x[0]), niv = nivelDe(x[2]); if(!d || !niv) return;
-    FUE.push({ d, per: perDe(x[3]), niv, fu: fuenteDe(String(x[1]||'').trim()), lc: num(x[4]), mat: 0 }) });
-  const row = o => { const r = { inv:0, lp:0, lc:0, pre:0, ins:0, adm:0, mat:0, per:'', ...o }; if(r.lc && r.medio) r[lcKey(r.medio)] = r.lc; RAW.push(r) };
-  // RESUMEN GENERAL: Fecha | Campaña | Inversión | Leads plataforma | Medio | Modalidad | Tipo programa | Programa
-  rg.forEach(x => {
-    const d = iso(x[0]), mod = String(x[5]||'').trim(), tipo = String(x[6]||'').trim(), nm = String(x[7]||'').trim(), medio = canal(x[4]);
-    if(!d || !nm) return;
-    if(mod === 'Branding'){ BRAND.push({ d, niv: nivelDe(tipo), nm, tipo: tipo === 'Evento' ? 'Evento' : 'Branding', medio, inv: num(x[2]), lp: num(x[3]) }); return }
-    if(esEC(mod)){ EC.push({ d, grp: grupoEC(mod), pk: prog(nm), medio, inv: num(x[2]), lp: num(x[3]) }); return }
-    const niv = nivelDe(mod); if(!niv) return;
-    const gen = esGeneral(nm), pk = prog(nm);
-    row({ src:'rg', d, niv, pk, gen, grp: grupoDe(niv, nm, gen), medio, jor: jornadaDe(x[1]), inv: num(x[2]), lp: num(x[3]) });
-  });
-  // METAS: Periodo | Inicio | Fin | Modalidad | Tipo programa | Programa | Leads | Presupuesto | Matrículas
-  metas.forEach(x => {
-    const per = String(x[0]||'').trim(), ini = iso(x[1]), fin = iso(x[2]), mod = String(x[3]||'').trim(), nm = String(x[5]||'').trim();
-    if(!per || !ini || !fin || !nm) return;
-    PERIODOS[per] = PERIODOS[per] || [ini, fin]; if(ini < PERIODOS[per][0]) PERIODOS[per][0] = ini; if(fin > PERIODOS[per][1]) PERIODOS[per][1] = fin;
-    if(mod === 'Branding'){ BRAND_METAS.push({ per, ini, fin, niv: nivelDe(x[4]), grupo: nivelDe(x[4]) || 'Branding', ppto: num(x[7]) }); return }
-    if(esEC(mod)){ EC_METAS.push({ per, ini, fin, grp: grupoEC(mod), pk: prog(nm), ppto: num(x[7]), lm: num(x[6]), mm: num(x[8]) }); return }
-    const niv = nivelDe(mod); if(!niv) return;
-    const gen = esGeneral(nm), pk = prog(nm);
-    METAS.push({ per, ini, fin, niv, pk, gen, grp: grupoDe(niv, nm, gen), ppto: num(x[7]), lm: num(x[6]), mm: num(x[8]) });
-  });
-  // CRM_ASPIRANTES (solo Trafico_Pago): Fecha | Fuente | Campaña | Código | Programa | Nivel de formación | Periodo
-  asp.forEach(x => {
-    const d = iso(x[0]), nm = String(x[4]||'').trim(), niv = nivelDe(x[5]);
-    if(!d || !nm || !niv || String(x[1]).trim() !== FUENTE_PAUTA) return;
-    const pk = prog(nm);
-    FUE.push({ d, per: String(x[6]||'').trim(), niv, fu: 'Pauta', lc: 1, mat: 0 });
-    row({ src:'crm', d, per: String(x[6]||'').trim(), niv, pk, gen:false, grp: grupoDe(niv, D(pk), false), medio: canal(x[2]), lc: 1 });
-  });
-  // CRM_ADMISIONES: ID adm | ID asp | Creación | Fase | Fuente | Campaña | Código | Programa | Nivel académico | Nivel de formación | Periodo |
-  //                 Fecha pre-inscrito | Fecha inscrito | Fecha admitido | Fecha matriculado | Fecha cancelado
-  adm.forEach(x => {
-    // matriculados de todas las fuentes para la comparación (sin cancelados)
-    const nf = nivelDe(x[8]) || nivelDe(x[9]), fm = iso(x[14]);
-    if(nf && fm && norm(x[3]) !== 'CANCELADO') FUE.push({ d: fm, per: String(x[10]||'').trim(), niv: nf, fu: fuenteDe(String(x[4]||'').trim()), lc: 0, mat: 1 });
-    if(String(x[4]).trim() !== FUENTE_PAUTA) return;
-    const nm = String(x[7]||'').trim(), niv = nivelDe(x[8]) || nivelDe(x[9]); if(!nm || !niv) return;
-    const pk = prog(nm), cancel = norm(x[3]) === 'CANCELADO';
-    const b = { src:'adm', per: String(x[10]||'').trim(), niv, pk, gen:false, grp: grupoDe(niv, D(pk), false), medio: canal(x[5]) };
-    // cada etapa en su fecha; una etapa no puede quedar antes de la anterior
-    let prev = iso(x[2]);
-    [[11,'pre'],[12,'ins'],[13,'adm'],[14,'mat']].forEach(([c, k]) => { let d = iso(x[c]); if(!d) return; if(prev && d < prev) d = prev; prev = d;
-      if(k === 'mat' && cancel) return; row({ ...b, d, [k]: 1 }) });
-  });
-  RAW.forEach(r => { if(!r.gen) r.grp = grupoDe(r.niv, D(r.pk), false) });
-  METAS.forEach(m => { if(!m.gen) m.grp = grupoDe(m.niv, D(m.pk), false) });
-  fill('f-medio', CANALES.filter(c => RAW.some(r => r.medio === c)), document.getElementById('f-medio').value);
-}
+const fail = msg => { document.getElementById('ld-msg').textContent = msg };
+CATOLICA.cargar('pauta').then(() => { prepare(); document.getElementById('loading').style.display = 'none' }).catch(e => fail(e.message));
 
 function prepare(){
+  const t = new Date().toLocaleString('es-CO', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  document.getElementById('last-upd').textContent = 'Datos cargados: ' + t;
+  document.getElementById('last-upd-side').textContent = t;
+  fill('f-medio', CANALES.filter(c => RAW.some(r => r.medio === c)), '');
   const q = [['sem','Esta semana'],['semAnt','Semana pasada'],['mes','Este mes']];
   document.getElementById('quick').innerHTML = q.map(([k,l]) => `<button class="qbtn" data-q="${k}" onclick="setQuick('${k}')">${l}</button>`).join('')
     + `<span class="f-sep"></span><button class="qbtn" data-mt onclick="toggleMetaTotal()" title="Meta total del periodo ${META_PER}; las fechas no cambian">Meta ${META_PER}</button>`;
+  // desde el Resumen llegan las fechas, el nivel y el tipo de meta por la URL
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('desde') && qs.get('hasta')){ document.getElementById('f-desde').value = qs.get('desde'); document.getElementById('f-hasta').value = qs.get('hasta'); QUICK = '';
+    if(qs.get('nivel')) document.getElementById('f-nivel').value = qs.get('nivel'); if(qs.get('meta') === 'rango') opt.metaTotal = false }
   // con fechas libres (QUICK vacío) se respetan las que ya estén puestas
   if(!QUICK && document.getElementById('f-desde').value && document.getElementById('f-hasta').value){ cascade(); render() }
   else setQuick(QUICK || 'mes');
 }
+
 
 // ── Filtros ──────────────────────────────────────────────────────────────────
 function fill(id, opts, sel, labelFn){ const el = document.getElementById(id), first = el.options[0].outerHTML;
@@ -210,22 +36,12 @@ function setQuick(k){
   else { const p = PERIODOS[k.slice(1)]; a = p[0]; b = p[1] < hoy ? p[1] : hoy }
   document.getElementById('f-desde').value = a; document.getElementById('f-hasta').value = b;
   QUICK = k; cascade(); render() }
-function toggleMetaTotal(){ META_TOTAL = !META_TOTAL; render() }
+function toggleMetaTotal(){ opt.metaTotal = !opt.metaTotal; render() }
 function onDate(){ QUICK = ''; cascade(); render() }
 function onSel(){ cascade(); render() }
-// Parte de una meta que entra en el filtro: con un periodo elegido, la meta completa de ese periodo;
-// con fechas libres, proporcional a los días del rango que caen dentro de la meta.
-function share(m, f){
-  if(META_TOTAL) return m.per === META_PER ? 1 : 0;
-  const a = m.ini > f.desde ? m.ini : f.desde, b = m.fin < f.hasta ? m.fin : f.hasta;
-  return a > b ? 0 : days(a, b) / days(m.ini, m.fin) }
 function F(){ const g = id => document.getElementById(id).value;
   return { desde: g('f-desde'), hasta: g('f-hasta'), niv: g('f-nivel'), grp: g('f-grupo'), medio: g('f-medio'), prog: g('f-programa'),
     per: '' } }
-// La pauta no trae periodo: siempre por fechas. El CRM, con periodo elegido, por su columna Periodo.
-// el CRM siempre por fecha: con periodo elegido, las fechas son las del periodo
-const enRango = (r, f) => r.d >= f.desde && r.d <= f.hasta;
-const pasa = (r, f) => enRango(r, f) && (!f.niv || r.niv === f.niv) && (!f.medio || r.medio === f.medio);
 function cascade(){
   const f = F(), base = RAW.filter(r => pasa(r, f));
   fill('f-grupo', [...new Set(base.map(r => r.grp))].sort((a, b) => (GEN_ORDER.indexOf(a) - GEN_ORDER.indexOf(b)) || a.localeCompare(b)), f.grp);
@@ -233,53 +49,21 @@ function cascade(){
   fill('f-programa', [...new Set(b2.filter(r => !r.gen).map(r => r.pk))].sort((x, y) => D(x).localeCompare(D(y))), f.prog, D);
 }
 function resetFilters(){ ['f-nivel','f-grupo','f-medio','f-programa'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('q').value = ''; QUICK = 'mes'; prepare() }
-
-// ── Cálculo ──────────────────────────────────────────────────────────────────
-const Z = () => ({inv:0, invG:0, lp:0, lc:0, pre:0, ins:0, adm:0, mat:0, ppto:0, lm:0, mm:0, pm:0, lmm:0, lcF:0, lcG:0, lcT:0, lcL:0, lcP:0, lcC:0, lcO:0});
-// leads CRM por medio (columnas de la tabla de programas; no se reparten)
-const LCM = [['lcF','Meta'],['lcG','Google'],['lcT','TikTok'],['lcL','LinkedIn'],['lcP','Programática'],['lcC','ChatGPT'],['lcO','Otros']];
-const lcKey = m => { const t = norm(m); return /FACE|META|INSTA/.test(t) ? 'lcF' : /GOOGLE/.test(t) ? 'lcG' : /TIKTOK/.test(t) ? 'lcT' : /LINKEDIN/.test(t) ? 'lcL' : /PROGRAM/.test(t) ? 'lcP' : /CHAT-?GPT/.test(t) ? 'lcC' : 'lcO' };
-const NUM = Object.keys(Z());
-function add(a, b){ NUM.forEach(k => a[k] += b[k] || 0); return a }
-function M(e){ return { ...e, dif: e.lp ? e.lc/e.lp - 1 : null, cplP: div(e.inv, e.lp), cplC: div(e.inv, e.lc), cpp: div(e.inv, e.pre), cpi: div(e.inv, e.ins), cpa: div(e.inv, e.adm), cpm: div(e.inv, e.mat),
-  conv: div(e.mat, e.lc), cumL: div(e.lc, e.lm), cumM: div(e.mat, e.mm), cumI: div(e.inv, e.ppto),
-  cumP: div(e.inv, e.pm), cumLm: div(e.lc, e.lmm), cplM: div(e.pm, e.lmm) } }
-
-function entradas(f){
-  const E = {}, get = (niv, pk, grp, gen) => { const k = niv + '|' + pk; return E[k] = E[k] || { ...Z(), niv, pk, grp, gen } };
-  RAW.forEach(r => { if(pasa(r, f)) add(get(r.niv, r.pk, r.grp, r.gen), r) });
-  if(!f.medio) METAS.forEach(m => {
-    if(m.per !== META_PER) return; if(f.niv && m.niv !== f.niv) return;
-    const s = share(m, f); if(!s) return;
-    const e = get(m.niv, m.pk, m.grp, m.gen);
-    e.ppto += m.ppto * s; e.lm += m.lm * s; e.mm += m.mm * s });
-  const list = Object.values(E);
-  return list.filter(e => (!f.grp || e.grp === f.grp) && (!f.prog || e.pk === f.prog));
-}
-// Meta mensual (MENSUAL) que cae entre a y b: cada mes aporta su meta × días del mes dentro del rango / días del mes
-function metaMensual(a, b, niv){
-  const out = {pm:0, lmm:0};
-  MENS.forEach(m => { if(niv && m.niv !== niv) return;
-    const ini = m.mes + '-01', fin = addDays(new Date(Date.UTC(+m.mes.slice(0,4), +m.mes.slice(5,7), 1)).toISOString().slice(0,10), -1);
-    const x = a > ini ? a : ini, y = b < fin ? b : fin; if(x > y) return;
-    const s = days(x, y) / days(ini, fin); out.pm += m.ppto * s; out.lmm += m.lm * s });
-  return out }
-function filasRango(f){ return RAW.filter(r => pasa(r, f) && (!f.grp || r.grp === f.grp) && (!f.prog || r.pk === f.prog)) }
+  document.getElementById('q').value = ''; setQuick('mes') }
 
 // ── Render ───────────────────────────────────────────────────────────────────
 let ENT = [];
 function render(){
   const f = F(); if(!f.desde || !f.hasta) return;
   document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === QUICK));
-  document.querySelectorAll('.qbtn[data-mt]').forEach(b => b.classList.toggle('on', META_TOTAL));
+  document.querySelectorAll('.qbtn[data-mt]').forEach(b => b.classList.toggle('on', opt.metaTotal));
   ENT = entradas(f);
   const T = M(ENT.reduce((a, e) => add(a, e), Z()));
   document.getElementById('rango-note').textContent = `${fDate(f.desde)} – ${fDate(f.hasta)} ${f.hasta.slice(0,4)} · ${days(f.desde, f.hasta)} días`;
   document.getElementById('embudo-note').textContent = 'cada etapa del CRM por su propia fecha';
   const gen = RAW.filter(r => r.gen && pasa(r, f)).reduce((a, r) => a + r.inv, 0);
   document.getElementById('gen-note').textContent = gen ? `Campañas generales: ${fCOP(gen)}, en su propio grupo` : '';
-  const B = renderBrand(f, (r, f) => r.d >= f.desde && r.d <= f.hasta && (!f.niv || r.niv === f.niv) && (!f.medio || r.medio === f.medio), r => r.tipo === 'Evento' ? 'Eventos' : (r.niv || 'Branding'));
+  const B = renderBrand(f);
   renderKPIs(T, B); renderMedios(f); renderFunnel(T); renderFuentes(f, (r, f) => (r.d >= f.desde && r.d <= f.hasta) && (!f.niv || r.niv === f.niv)); renderNivel(); renderMedio(f); renderSemana(f); renderDetalle(); renderEC(f);
 }
 
@@ -291,7 +75,7 @@ function renderKPIs(T, B){
   const st = (l, v, sub) => `<div class="stat"><div class="stat-l">${l}</div><div class="stat-n">${v}</div>${sub ? `<div class="stat-s">${sub}</div>` : ''}</div>`;
   document.getElementById('kpi-grid').innerHTML =
     '<div class="stats-hero">' + [
-      hero('Inversión total', fCOP(inv), `conversión ${fCOP(T.inv)} · branding y eventos ${fCOP(B.inv)}`, bar(div(inv, T.ppto + B.ppto), (META_TOTAL ? 'Ejecución vs presupuesto del periodo ' : 'Ejecución vs presupuesto proporcional al rango ') + fCOP(T.ppto + B.ppto))),
+      hero('Inversión total', fCOP(inv), `conversión ${fCOP(T.inv)} · branding y eventos ${fCOP(B.inv)}`, bar(div(inv, T.ppto + B.ppto), (opt.metaTotal ? 'Ejecución vs presupuesto del periodo ' : 'Ejecución vs presupuesto proporcional al rango ') + fCOP(T.ppto + B.ppto))),
       hero('Leads CRM', fN(T.lc), `<span class="${difCls(T.dif)}">${T.dif === null ? '' : (T.dif > 0 ? '+' : '') + fP(T.dif) + ' vs plataforma'}</span>`, bar(T.cumL, 'Meta ' + fN(T.lm))),
       hero('Matriculados', '<span class="ad-fill">' + fN(T.mat) + '</span>', fP(T.conv) + ' de los leads CRM', bar(T.cumM, 'Meta ' + fN(T.mm))),
     ].join('') + '</div>' +
@@ -301,7 +85,7 @@ function renderKPIs(T, B){
       st('Pre-inscritos', fN(T.pre), fP(div(T.pre, T.lc)) + ' de los leads CRM'),
       st('Admitidos', fN(T.adm), fN(T.ins) + ' inscritos'),
       st('Costo por matrícula', fCOP(T.cpm), (T.mm ? 'meta ' + fCOP(div(T.ppto, T.mm)) + ' · ' : '') + 'con branding y eventos ' + fCOP(div(inv, T.mat))),
-      st(META_TOTAL ? 'Meta de matrículas del periodo' : 'Meta de matrículas del rango', fN(T.mm), META_TOTAL ? 'meta completa del periodo' : 'proporcional a los días elegidos'),
+      st(opt.metaTotal ? 'Meta de matrículas del periodo' : 'Meta de matrículas del rango', fN(T.mm), opt.metaTotal ? 'meta completa del periodo' : 'proporcional a los días elegidos'),
     ].join('') + '</div>';
 }
 // Tarjetas por medio del resumen: mismas filas y reglas que la tabla "Por nivel y medio"
@@ -377,7 +161,6 @@ function cell(e, [k, , t, grp]){ const v = e[k], g = grp ? ' grp' : '';
   if(t === 'cum') return `<td class="r${g} ${cls(v)}">${fP(v)}</td>` }
 function head(first, cols, sortable){ return '<tr><th>' + first + '</th>' + cols.map(c => {
   const act = SORT.col === c[0]; return `<th class="r${c[3] ? ' grp' : ''}${sortable ? ' sortable' : ''}${sortable && act ? ' sort-act' : ''}"${sortable ? ` onclick="sortBy('${c[0]}')"` : ''}>${c[1]}${sortable && act ? (SORT.dir > 0 ? ' ↑' : ' ↓') : ''}</th>` }).join('') + '</tr>' }
-function groupRows(rows, keyFn){ const g = {}; rows.forEach(r => { const k = keyFn(r); g[k] = g[k] || Z(); add(g[k], r) }); return g }
 
 let MEDIO_VISTA = 'niv';
 function setMedioVista(k){ MEDIO_VISTA = k; document.querySelectorAll('[data-mv]').forEach(b => b.classList.toggle('on', b.dataset.mv === k)); renderMedio(F()) }
@@ -416,10 +199,10 @@ function renderSemana(f){
   const conMeta = !f.grp && !f.medio && !f.prog && f.niv !== 'General';
   if(conMeta) ks.forEach(k => {
     let a = mes ? k + '-01' : k, b = mes ? addDays(new Date(Date.UTC(+k.slice(0,4), +k.slice(5,7), 1)).toISOString().slice(0,10), -1) : addDays(k, 6);
-    if(!(mes && META_TOTAL)) { if(f.desde > a) a = f.desde; if(f.hasta < b) b = f.hasta }
+    if(!(mes && opt.metaTotal)) { if(f.desde > a) a = f.desde; if(f.hasta < b) b = f.hasta }
     Object.assign(g[k], metaMensual(a, b, f.niv)) });
   document.getElementById('semana-note').textContent = [f.prog ? 'con filtro de programa la inversión es solo la directa' : (mes ? 'por mes calendario · cada etapa del CRM por su propia fecha' : 'semanas de lunes a domingo · cada etapa del CRM por su propia fecha'),
-    conMeta ? (mes && META_TOTAL ? 'meta del mes completo' : 'meta mensual proporcional a los días del rango') : 'metas mensuales solo sin filtro de grupo, medio ni programa'].join(' · ');
+    conMeta ? (mes && opt.metaTotal ? 'meta del mes completo' : 'meta mensual proporcional a los días del rango') : 'metas mensuales solo sin filtro de grupo, medio ni programa'].join(' · ');
   const lab = k => mes ? MESES[+k.slice(5,7)].replace(/^./, c => c.toUpperCase()) + ' ' + k.slice(0,4) : `${fDate(k)} – ${fDate(addDays(k, 6))}`;
   const cols = COLS_BASE.concat(COLS_MES);
   document.getElementById('sem-head').innerHTML = head(mes ? 'Mes' : 'Semana', cols, false);
@@ -490,18 +273,11 @@ function renderDetalle(){
   document.getElementById('det-body').innerHTML = h;
 }
 // ── Branding y eventos (sección aparte: fuera de los costos del embudo y de la tabla de programas) ──
-function renderBrand(f, enR, grupoDe){
-  // branding y eventos no pertenecen a un grupo ni a un programa: con ese filtro no se suman
-  const sinBr = !!(f.grp || f.prog);
-  const rows = sinBr ? [] : BRAND.filter(r => r.inv && enR(r, f)), metas = sinBr ? [] : BRAND_METAS.filter(m => m.per === META_PER && (!f.niv || !m.niv || m.niv === f.niv) && (!f.mod || !m.mod || m.mod === f.mod));
+function renderBrand(f){
+  // branding y eventos no pertenecen a un grupo ni a un programa: con ese filtro no se suman (lo resuelve brand)
+  const { rows, G, tot } = brand(f);
   const medios = CANAL_ORDER.filter(c => rows.some(r => r.medio === c && r.inv));
-  const conLp = rows.some(r => r.lp), G = {};
-  rows.forEach(r => { const g = G[grupoDe(r)] = G[grupoDe(r)] || {inv:0, lp:0, ppto:0, items:{}};
-    const it = g.items[r.nm] = g.items[r.nm] || {inv:0, lp:0, tipo:r.tipo, med:{}, dias:new Set()};
-    g.inv += r.inv; it.inv += r.inv; g.lp += r.lp || 0; it.lp += r.lp || 0; it.med[r.medio] = (it.med[r.medio] || 0) + r.inv; if(r.inv) it.dias.add(r.d) });
-  metas.forEach(m => { const s = share(m, f); if(!s) return;
-    const g = G[m.grupo] = G[m.grupo] || {inv:0, lp:0, ppto:0, items:{}}; g.ppto += m.ppto * s });
-  const tot = Object.values(G).reduce((a, g) => (a.inv += g.inv, a.lp += g.lp, a.ppto += g.ppto, a), {inv:0, lp:0, ppto:0});
+  const conLp = rows.some(r => r.lp);
   const lpTd = x => conLp ? `<td class="r">${fN(x.lp)}</td><td class="r">${fCOP(div(x.inv, x.lp))}</td>` : '';
   document.getElementById('brand-head').innerHTML = '<tr><th>Campaña</th><th class="r">Inversión</th>' + medios.map(m => `<th class="r">${CANAL_LBL[m] || m}</th>`).join('') +
     (conLp ? '<th class="r">Leads plat.</th><th class="r">CPL plat.</th>' : '') + '<th class="r">% de branding y eventos</th><th class="r">Días con inversión</th><th class="r grp">Presupuesto</th><th class="r">Ejecución</th></tr>';
@@ -549,7 +325,7 @@ function renderEC(f){
 const FUENTES = ['Pauta', 'Orgánico', 'Otras fuentes'];
 const FU_COLOR = {'Pauta':ADC.c.sumi, 'Orgánico':ADC.c.organico, 'Otras fuentes':ADC.c.borde};
 const FU_TAG = {'Pauta':'tag-pau', 'Orgánico':'tag-org', 'Otras fuentes':'tag-otr'};
-let FUE = [], CHART_FU = null, CHART_FU2 = null, FU_NIV = {};
+let CHART_FU = null, CHART_FU2 = null, FU_NIV = {};
 function renderFuentes(f, enR){
   const rows = FUE.filter(r => enR(r, f)), Zf = () => ({lc:0, mat:0});
   const T = {}, MES = {}; FU_NIV = {};
@@ -586,4 +362,3 @@ function tog(id){
 }
 function expandAll(on){ document.querySelectorAll('#det-body .tog').forEach(t => OPEN[t.id.slice(2)] = on); renderDetalle() }
 
-load();

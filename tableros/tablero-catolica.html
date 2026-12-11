@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../assets/ds/tokens.css">
 <link rel="stylesheet" href="../assets/ds/bundle.css">
 <link rel="stylesheet" href="../assets/ds/adcom-dash.css">
+<link rel="stylesheet" href="tableros-catolica.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../assets/ui-fechas/ui-fechas.css?v=1">
@@ -20,9 +21,10 @@
 <aside class="rail" id="rail" aria-label="Navegación del tablero">
   <a class="rail-brand" href="../index.html" aria-label="Adcom, inicio"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></a>
   <div class="rail-client"><small>Cliente</small><strong>Universidad Católica de Colombia</strong></div>
-  <nav class="rail-nav"><small>Secciones</small>
+  <nav class="rail-pages" aria-label="Tableros de Católica"><small>Tableros</small><a href="resumen-catolica.html">Resumen</a><a href="tablero-catolica.html" aria-current="page" data-pg="p">Pauta</a><a href="tablero-catolica-general.html" data-pg="g">Todas las fuentes</a><a href="semaforo-gestion-catolica.html" data-pg="s">Gestión comercial</a></nav>
+  <nav class="rail-nav"><small>En esta página</small>
     <a href="#sec-kpi">Resumen</a><a href="#sec-embudo">Embudo</a><a href="#sec-nivel">Por nivel</a><a href="#sec-fuentes">Pauta y otras fuentes</a><a href="#sec-medio">Por medio</a><a href="#sec-semana">Evolución</a><a href="#sec-detalle">Programas</a><a href="#sec-brand">Branding y eventos</a><a href="#sec-ec">Educación continua</a></nav>
-  <div class="rail-foot">Datos cargados: <span id="last-upd-side">—</span><button class="tbtn" onclick="load()">Actualizar datos</button></div>
+  <div class="rail-foot">Datos cargados: <span id="last-upd-side">—</span><button class="tbtn" onclick="location.reload()">Actualizar datos</button></div>
 </aside>
 <div class="col">
 <header class="topbar"><div class="in">
@@ -94,6 +96,7 @@
 </div>
 </div>
 <script src="../assets/ds/adcom-dash.js"></script>
+<script src="datos-catolica.js"></script>
 <script src="tablero-catolica.js"></script>
 <script src="../assets/ui-fechas/ui-fechas.js?v=1"></script>
 <script src="../assets/ui-fechas/ui-fechas-auto-adcom.js?v=1"></script>
