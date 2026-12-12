@@ -185,7 +185,7 @@ details.ver-tabla>summary:hover{color:var(--sumi)}
     <div class="card chart-card"><div class="chart-cap"><b id="cap-prog-top">Los 10 programas con más leads en su ficha</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-top" data-label="Programas con más leads"></canvas></div></div>
   </div>
   <div class="lectura" id="l-prog"></div>
-  <details class="ver-tabla"><summary>Ver la tabla por nivel y programa</summary><div class="card tcard tbl-wrap"><table id="t-prog"></table></div></details>
+  <details class="ver-tabla"><summary id="s-prog">Ver la tabla por nivel y programa</summary><div class="card tcard tbl-wrap"><table id="t-prog"></table></div></details>
   <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note"><b>Leads en la ficha</b>: formularios enviados desde la ficha del programa. Los leads de la portada o de las páginas de nivel no se asignan a un programa aquí. <b>Clics a inscripción</b>: clics en «Inscríbete ahora» desde la ficha; los de la barra fija en otras páginas no tienen programa.</div></details>
 </section>
 
@@ -725,13 +725,7 @@ function renderProgramas() {
   const X = rs.map(r => { const g = G[r] || { clic: 0, imp: 0, pp: 0 }; return { r, n: nivelDe(r), lead: L[r] || 0, ins: I[r] || 0, ses: (E[r] || { ses: 0 }).ses, clic: g.clic, imp: g.imp, pp: g.pp } });
   X.forEach(x => { const n = N[x.n]; n.rs.push(x.r); n.lead += x.lead; n.ins += x.ins; n.ses += x.ses; n.clic += x.clic; n.imp += x.imp; n.pp += x.pp });
   const fila = (nm, x, cls, ex) => `<tr class="${cls}"${ex || ''}><td>${nm}</td><td><b>${fN(x.lead)}</b></td><td>${fN(x.ins)}</td><td>${fN(x.ses)}</td><td>${fN(x.clic)}</td><td>${fN(x.imp)}</td><td class="${posCls(pos(x.pp, x.imp))}">${f1(pos(x.pp, x.imp))}</td></tr>`;
-  let h = '<thead><tr><th>Nivel · programa</th><th>Leads en la ficha</th><th>Clics a inscripción</th><th>Sesiones de entrada</th><th>Clics Google</th><th>Impresiones</th><th>Posición</th></tr></thead><tbody>';
   const nv = NIVELES.filter(n => N[n].rs.length);
-  nv.forEach(n => { const ab = UI.progAb.has(n);
-    h += fila(`<span class="arr">${ab ? '▾' : '▸'}</span><b>${n}</b> <span class="muted">· ${N[n].rs.length} programas</span>`, N[n], 'fu', ` data-n="${n}"`);
-    if (ab) X.filter(x => x.n === n).sort((a, b) => (b.lead - a.lead) || (b.clic - a.clic)).forEach(x => h += fila(`${esc(nombre(x.r))}<small>${esc(x.r)}</small>`, x, 'sub')) });
-  const t = document.getElementById('t-prog'); t.innerHTML = h + '</tbody>';
-  t.querySelectorAll('tr.fu').forEach(tr => tr.onclick = () => { const n = tr.dataset.n; UI.progAb.has(n) ? UI.progAb.delete(n) : UI.progAb.add(n); renderProgramas() });
   const tl = X.reduce((s, x) => s + x.lead, 0), top = X.filter(x => x.lead).sort((a, b) => (b.lead - a.lead) || (b.ses - a.ses));
   const nvL = nv.slice().sort((a, b) => N[b].lead - N[a].lead);
   // Tocar un nivel filtra la gráfica de la derecha; tocarlo otra vez quita el filtro
@@ -748,10 +742,25 @@ function renderProgramas() {
     : topV.length > 10 ? `${fem ? 'Las' : 'Los'} 10 ${nivTxt[sel]} con más leads en su ficha`
     : `${cap(nivTxt[sel] || sel)} con leads en su ficha (${topV.length})`;
   document.getElementById('n-prog-niv').textContent = sel ? `Viendo solo ${nivTxt[sel] || sel}. Toca «${sel}» otra vez para ver todos.` : 'Toca un nivel para ver a la derecha solo sus programas; tócalo otra vez para ver todos.';
+  // Tabla: con un nivel elegido muestra solo ese nivel, abierto con todos sus programas
+  let h = '<thead><tr><th>Nivel · programa</th><th>Leads en la ficha</th><th>Clics a inscripción</th><th>Sesiones de entrada</th><th>Clics Google</th><th>Impresiones</th><th>Posición</th></tr></thead><tbody>';
+  (sel ? [sel] : nv).forEach(n => { const ab = sel || UI.progAb.has(n);
+    h += fila(`<span class="arr">${ab ? '▾' : '▸'}</span><b>${n}</b> <span class="muted">· ${N[n].rs.length} programas</span>`, N[n], 'fu', ` data-n="${n}"`);
+    if (ab) X.filter(x => x.n === n).sort((a, b) => (b.lead - a.lead) || (b.clic - a.clic)).forEach(x => h += fila(`${esc(nombre(x.r))}<small>${esc(x.r)}</small>`, x, 'sub')) });
+  const t = document.getElementById('t-prog'); t.innerHTML = h + '</tbody>';
+  t.querySelectorAll('tr.fu').forEach(tr => tr.onclick = () => { const n = tr.dataset.n;
+    if (sel) UI.progNiv = null; else UI.progAb.has(n) ? UI.progAb.delete(n) : UI.progAb.add(n); renderProgramas() });
+  document.getElementById('s-prog').textContent = sel ? `Ver la tabla de ${nivTxt[sel] || sel} (sus ${N[sel].rs.length} programas)` : 'Ver la tabla por nivel y programa';
   if (!X.length) return lectura('l-prog', ['Sin visitas a fichas de programa en el rango.']);
   const ps = [];
-  if (tl) ps.push(`Desde las fichas de programa se enviaron <b>${fN(tl)} leads</b>. <b>${nvL[0]}</b> concentra ${fP(N[nvL[0]].lead, tl)}. El programa con más leads es <b>${esc(nombre(top[0].r))}</b> (${fN(top[0].lead)}).`);
-  const sinL = X.filter(x => !x.lead && x.ses >= 30).sort((a, b) => b.ses - a.ses);
+  if (sel) {
+    const Ns = N[sel], conL = X.filter(x => x.n === sel && x.lead).length, ts = X.reduce((s, x) => s + x.ses, 0);
+    const tasa = Ns.ses ? Ns.lead / Ns.ses * 100 : null, tasaT = ts ? tl / ts * 100 : null;
+    ps.push(`Desde las fichas de <b>${nivTxt[sel]}</b> se enviaron <b>${fN(Ns.lead)} leads</b>, el ${fP(Ns.lead, tl)} de los ${fN(tl)} leads de todas las fichas. Hay ${fN(Ns.rs.length)} ${Ns.rs.length === 1 ? 'ficha' : 'fichas'} de ${nivTxt[sel]} con visitas en el rango y ${fN(conL)} ${conL === 1 ? 'trajo' : 'trajeron'} al menos un lead.`
+      + (topV[0] ? ` El que más trajo es <b>${esc(sinNivel(nombre(topV[0].r)))}</b> (${fN(topV[0].lead)}).` : ''));
+    if (tasa !== null && tasaT) ps.push(`De cada 100 visitas que entran al sitio por una ficha de ${nivTxt[sel]}, <b>${f1(tasa)}</b> envían el formulario; en todas las fichas el promedio es ${f1(tasaT)}. ` + (tasa > tasaT * 1.1 ? 'Este nivel convierte mejor que el promedio.' : tasa < tasaT * 0.9 ? 'Este nivel convierte por debajo del promedio.' : 'Está en línea con el promedio.'));
+  } else if (tl) ps.push(`Desde las fichas de programa se enviaron <b>${fN(tl)} leads</b>. <b>${nvL[0]}</b> concentra ${fP(N[nvL[0]].lead, tl)}. El programa con más leads es <b>${esc(nombre(top[0].r))}</b> (${fN(top[0].lead)}).`);
+  const sinL = X.filter(x => !x.lead && x.ses >= 30 && (!sel || x.n === sel)).sort((a, b) => b.ses - a.ses);
   if (sinL.length) ps.push(`${fN(sinL.length)} ${sinL.length === 1 ? 'ficha tuvo' : 'fichas tuvieron'} visitas (30 sesiones o más) y ningún lead en el rango; por ejemplo <b>${esc(nombre(sinL[0].r))}</b>, con ${fN(sinL[0].ses)} sesiones. Vale la pena revisar si el formulario se ve bien y si la información responde lo que la gente busca.`);
   ps.push('Aquí solo cuentan los formularios enviados desde la ficha; los de la portada o de las páginas de nivel no tienen un programa asignado.');
   lectura('l-prog', ps);
