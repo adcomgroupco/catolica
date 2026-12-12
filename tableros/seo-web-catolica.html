@@ -181,8 +181,8 @@ details.ver-tabla>summary:hover{color:var(--sumi)}
 <section class="sec sec-line" id="sec-prog">
   <header class="sec-h"><span class="ad-eyebrow">Programas</span><h2>Las fichas de programa.</h2><p class="sec-note">Leads enviados desde la ficha de cada programa, por nivel y por programa.</p></header>
   <div class="charts-2">
-    <div class="card chart-card"><div class="chart-cap"><b>Leads en la ficha, por nivel</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-niv" data-label="Leads en la ficha por nivel"></canvas></div></div>
-    <div class="card chart-card"><div class="chart-cap"><b>Los 10 programas con más leads en su ficha</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-top" data-label="Programas con más leads"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Leads en la ficha, por nivel</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-niv" data-label="Leads en la ficha por nivel"></canvas></div><p class="g-nota" id="n-prog-niv"></p></div>
+    <div class="card chart-card"><div class="chart-cap"><b id="cap-prog-top">Los 10 programas con más leads en su ficha</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-top" data-label="Programas con más leads"></canvas></div></div>
   </div>
   <div class="lectura" id="l-prog"></div>
   <details class="ver-tabla"><summary>Ver la tabla por nivel y programa</summary><div class="card tcard tbl-wrap"><table id="t-prog"></table></div></details>
@@ -313,7 +313,7 @@ function leer(hoja) {
 let D1 = APERTURA, D2 = hoy();
 const inR = f => f >= D1 && f <= D2;
 const CH = {};
-const UI = { q: 'todo', gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
+const UI = { q: 'todo', progNiv: null, gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
 
 function rango(q) {
   const h = hoy();
@@ -452,6 +452,14 @@ function renderEvo() {
 
 // ── Barras horizontales: una medida por gráfico, el número al final de cada barra ──
 const corta = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s };
+// Recorta el nombre hasta que quepa en el ancho del eje (en píxeles), para que no se corte por la izquierda
+const _mctx = document.createElement('canvas').getContext('2d');
+function cabe(s, px, font) {
+  _mctx.font = font;
+  if (_mctx.measureText(s).width <= px) return s;
+  let t = s.replace(/…$/, ''); while (t.length > 4 && _mctx.measureText(t + '…').width > px) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
 const etqBarras = { id: 'etqBarras', afterDatasetsDraw(chart, a, o) {
   if (!o || !o.fmt) return; const ctx = chart.ctx, meta = chart.getDatasetMeta(0), d = chart.data.datasets[0].data;
   ctx.save(); ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillStyle = ADC.c.sumi; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -461,12 +469,15 @@ function barras(id, items, color, o) {
   if (!items.length) items = [{ nm: 'Sin datos en el rango', v: null }];
   const el = document.getElementById(id); el.parentElement.style.height = Math.max(70, items.length * 30 + 20) + 'px';
   const labels = items.map(x => x.nm), fmt = o.fmt || (v => fN(v));
-  const ds = { data: items.map(x => x.v), backgroundColor: color, borderRadius: 3, maxBarThickness: 20 };
+  const ds = { data: items.map(x => x.v), backgroundColor: o.colores || color, borderRadius: 3, maxBarThickness: 20 };
   const options = { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { right: 70, left: 6 } },
+    // Con o.click, tocar cualquier parte de la fila (barra o nombre) llama o.click(índice)
+    onClick: o.click ? (e, els, ch) => { const r = ch.getElementsAtEventForMode(e, 'y', { intersect: false }, false); if (r.length) o.click(r[0].index) } : undefined,
+    onHover: o.click ? (e, els, ch) => { ch.canvas.style.cursor = ch.getElementsAtEventForMode(e, 'y', { intersect: false }, false).length ? 'pointer' : 'default' } : undefined,
     plugins: { legend: { display: false }, etqBarras: { fmt },
       tooltip: { callbacks: { title: c => labels[c[0].dataIndex], label: c => fmt(c.parsed.x) + (items[c.dataIndex].tip ? ' · ' + items[c.dataIndex].tip : '') } } },
     scales: { x: { beginAtZero: true, grid: { display: false }, ticks: { display: false }, border: { display: false } },
-      y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, padding: 6, callback: v => corta(labels[v] || '', Math.min(o.corte || 30, el.parentElement.clientWidth < 420 ? 13 : 99)) }, afterFit: ax => { const mx = el.parentElement.clientWidth * (el.parentElement.clientWidth < 420 ? 0.42 : 0.45); if (ax.width > mx) ax.width = mx } } } };
+      y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, padding: 6, callback(v) { return cabe(corta(labels[v] || '', Math.min(o.corte || 30, el.parentElement.clientWidth < 420 ? 13 : 99)), el.parentElement.clientWidth * (el.parentElement.clientWidth < 420 ? 0.42 : 0.45) - 22, Chart.helpers.toFont(this.options.ticks.font).string) } }, afterFit: ax => { const mx = el.parentElement.clientWidth * (el.parentElement.clientWidth < 420 ? 0.42 : 0.45); if (ax.width > mx) ax.width = mx } } } };
   const ch = CH[id];
   if (ch) { ch.data.labels = labels; ch.data.datasets[0] = ds; ch.options = options; ch.resize(); ch.update('none'); return }
   CH[id] = new Chart(el, { type: 'bar', data: { labels, datasets: [ds] }, plugins: [etqBarras], options });
@@ -723,8 +734,20 @@ function renderProgramas() {
   t.querySelectorAll('tr.fu').forEach(tr => tr.onclick = () => { const n = tr.dataset.n; UI.progAb.has(n) ? UI.progAb.delete(n) : UI.progAb.add(n); renderProgramas() });
   const tl = X.reduce((s, x) => s + x.lead, 0), top = X.filter(x => x.lead).sort((a, b) => (b.lead - a.lead) || (b.ses - a.ses));
   const nvL = nv.slice().sort((a, b) => N[b].lead - N[a].lead);
-  barras('h-prog-niv', nvL.map(n => ({ nm: n, v: N[n].lead, tip: `${N[n].rs.length} programas · ${fP(N[n].lead, tl)} de los leads en fichas` })), ADC.c.prog);
-  barras('h-prog-top', top.slice(0, 10).map(x => ({ nm: nombre(x.r), v: x.lead, tip: `${x.n} · ${fN(x.ses)} sesiones de entrada` })), ADC.c.prog, { corte: 34 });
+  // Tocar un nivel filtra la gráfica de la derecha; tocarlo otra vez quita el filtro
+  if (UI.progNiv && !nvL.includes(UI.progNiv)) UI.progNiv = null;
+  const sel = UI.progNiv, tenue = /^#[0-9a-f]{6}$/i.test(ADC.c.prog.trim()) ? ADC.c.prog.trim() + '40' : ADC.c.piedra;
+  barras('h-prog-niv', nvL.map(n => ({ nm: n, v: N[n].lead, tip: `${N[n].rs.length} programas · ${fP(N[n].lead, tl)} de los leads en fichas` })), ADC.c.prog,
+    { colores: sel ? nvL.map(n => n === sel ? ADC.c.prog : tenue) : null, click: i => { UI.progNiv = UI.progNiv === nvL[i] ? null : nvL[i]; renderProgramas() } });
+  const topV = sel ? top.filter(x => x.n === sel) : top;
+  const sinNivel = nm => sel ? nm.replace(new RegExp('^' + sel + '\\s+(en|de)\\s+', 'i'), '').replace(/^./, c => c.toUpperCase()) : nm;
+  barras('h-prog-top', topV.slice(0, 10).map(x => ({ nm: sinNivel(nombre(x.r)), v: x.lead, tip: `${x.n} · ${fN(x.ses)} sesiones de entrada` })), ADC.c.prog, { corte: 34 });
+  const nivTxt = { 'Pregrado': 'pregrados', 'Especialización': 'especializaciones', 'Maestría': 'maestrías', 'Doctorado': 'doctorados' };
+  const fem = sel === 'Especialización' || sel === 'Maestría';
+  document.getElementById('cap-prog-top').textContent = !sel ? 'Los 10 programas con más leads en su ficha'
+    : topV.length > 10 ? `${fem ? 'Las' : 'Los'} 10 ${nivTxt[sel]} con más leads en su ficha`
+    : `${cap(nivTxt[sel] || sel)} con leads en su ficha (${topV.length})`;
+  document.getElementById('n-prog-niv').textContent = sel ? `Viendo solo ${nivTxt[sel] || sel}. Toca «${sel}» otra vez para ver todos.` : 'Toca un nivel para ver a la derecha solo sus programas; tócalo otra vez para ver todos.';
   if (!X.length) return lectura('l-prog', ['Sin visitas a fichas de programa en el rango.']);
   const ps = [];
   if (tl) ps.push(`Desde las fichas de programa se enviaron <b>${fN(tl)} leads</b>. <b>${nvL[0]}</b> concentra ${fP(N[nvL[0]].lead, tl)}. El programa con más leads es <b>${esc(nombre(top[0].r))}</b> (${fN(top[0].lead)}).`);
