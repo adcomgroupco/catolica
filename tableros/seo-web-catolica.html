@@ -17,6 +17,7 @@
 <style>
 .rail-foot .last-upd{display:inline}
 .muted{color:var(--txt-suave)}
+.g-nota{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--txt-suave)}
 .sec-note b{font-weight:500;color:var(--sumi)}
 .kpi-row-t{font-size:13px;color:var(--txt-suave);margin:0 0 10px}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-4);margin-bottom:var(--space-6)}
@@ -146,7 +147,9 @@ details.ver-tabla>summary:hover{color:var(--sumi)}
   <header class="sec-h"><span class="ad-eyebrow">Palabras clave</span><h2>Con qué búsquedas nos encuentran en Google.</h2><p class="sec-note">Search Console agrupado por semana (lunes a domingo): se incluyen las semanas que tocan el rango elegido.</p></header>
   <div class="charts-2">
     <div class="card chart-card"><div class="chart-cap"><b>Clics: búsquedas de marca y genéricas</b><span>Search Console</span></div><div class="hbar-wrap"><canvas id="h-con-marca" data-label="Clics por tipo de búsqueda"></canvas></div>
-      <div class="chart-cap" style="margin:22px 0 14px"><b>Búsquedas genéricas según su posición en Google</b><span>cantidad de búsquedas</span></div><div class="hbar-wrap"><canvas id="h-con-pos" data-label="Búsquedas genéricas por posición"></canvas></div></div>
+      <p class="g-nota"><b>De marca:</b> la persona escribió el nombre de la universidad («católica», «ucatolica», «UCC»); ya nos conoce. <b>Genérica:</b> buscó sin nombrarnos, por ejemplo «estudiar derecho en Bogotá»; es gente nueva.</p>
+      <div class="chart-cap" style="margin:22px 0 14px"><b>¿En qué lugar de Google salimos en las búsquedas genéricas?</b><span>cantidad de búsquedas</span></div><div class="hbar-wrap"><canvas id="h-con-pos" data-label="Búsquedas genéricas por lugar en Google"></canvas></div>
+      <p class="g-nota">Cada barra cuenta cuántas búsquedas distintas, sin el nombre de la universidad, nos muestran en ese lugar de Google (posición promedio en el rango). Google muestra unos 10 resultados por página: entre los 3 primeros está la mayoría de los clics; desde la 2.ª página casi nadie llega. Ejemplo: si alguien busca «estudiar arquitectura en Bogotá» y salimos de quintos, esa búsqueda cuenta en «Resto de la 1.ª página». Al pasar el cursor se ven los clics que trajeron.</p></div>
     <div class="card chart-card"><div class="chart-cap"><b>Las 10 búsquedas genéricas con más clics</b><span>Search Console</span></div><div class="hbar-wrap"><canvas id="h-con-top" data-label="Búsquedas genéricas con más clics"></canvas></div></div>
   </div>
   <div class="lectura" id="l-con"></div>
@@ -634,14 +637,14 @@ function renderConsultas() {
   const mar = todas.filter(x => esMarca(x.q)), gen = todas.filter(x => !esMarca(x.q));
   const cm = mar.reduce((s, x) => s + x.clic, 0), cg = gen.reduce((s, x) => s + x.clic, 0), ct = cm + cg;
   barras('h-con-marca', ct ? [{ nm: 'De marca', v: cm, tip: fP(cm, ct) }, { nm: 'Genéricas', v: cg, tip: fP(cg, ct) }] : [], ADC.c.google);
-  const B = [['Top 3 (1 a 3)', 0, 3.5], ['1.ª página (4 a 10)', 3.5, 10.5], ['2.ª página (11 a 20)', 10.5, 20.5], ['Más abajo (21 o más)', 20.5, 1e9]];
+  const B = [['Entre los 3 primeros', 0, 3.5], ['Resto de la 1.ª página', 3.5, 10.5], ['En la 2.ª página', 10.5, 20.5], ['Página 3 o después', 20.5, 1e9]];
   const cnt = B.map(([nm, a, b]) => { const xs = gen.filter(x => { const p = pos(x.pp, x.imp); return p !== null && p >= a && p < b }); return { nm, v: xs.length, tip: `${fN(xs.reduce((s, x) => s + x.clic, 0))} clics` } });
   barras('h-con-pos', gen.length ? cnt : [], ADC.c.google);
   const tg = gen.slice().sort((a, b) => (b.clic - a.clic) || (b.imp - a.imp)).slice(0, 10);
   barras('h-con-top', tg.filter(x => x.clic).map(x => ({ nm: x.q, v: x.clic, tip: `posición ${f1(pos(x.pp, x.imp))} · ${fN(x.imp)} impresiones` })), ADC.c.google, { corte: 32 });
   if (!todas.length) return lectura('l-con', ['Sin búsquedas en el rango.']);
   const ps = [`De los ${fN(ct)} clics de búsquedas que Google deja ver, <b>${fP(cm, ct)}</b> vienen de búsquedas con el nombre de la universidad: gente que ya nos conoce y nos busca directo. El <b>${fP(cg, ct)}</b> llega por búsquedas genéricas` + (tg[0] && tg[0].clic ? ` como «${esc(tg[0].q)}»` : '') + ': esas son las que traen gente nueva y donde el trabajo de SEO hace la diferencia.'];
-  ps.push(`De las ${fN(gen.length)} búsquedas genéricas en las que aparecimos, <b>${fN(cnt[0].v)}</b> ya están en el top 3, <b>${fN(cnt[1].v)}</b> en el resto de la primera página y <b>${fN(cnt[2].v)}</b> en la segunda. Las de la primera y segunda página son las más fáciles de subir (ver Oportunidades).`);
+  ps.push(`De las ${fN(gen.length)} búsquedas genéricas en las que aparecimos, <b>${fN(cnt[0].v)}</b> nos muestran entre los 3 primeros resultados, <b>${fN(cnt[1].v)}</b> en el resto de la primera página, <b>${fN(cnt[2].v)}</b> en la segunda y <b>${fN(cnt[3].v)}</b> de la página 3 en adelante, donde en la práctica nadie nos ve. Las de la primera y segunda página que no están arriba son las más fáciles de subir al top 3 (ver Oportunidades).`);
   ps.push('Google oculta las búsquedas muy poco frecuentes por privacidad; por eso estos clics suman menos que el total del resumen.');
   lectura('l-con', ps);
 }
