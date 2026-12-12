@@ -417,10 +417,10 @@ function dibujar(id, labels, data, color, opts) {
       layout: { padding: { top: labels.length <= MAX_ETIQ ? 34 : 4, left: 8, right: 22 } },
       plugins: { etiquetas: { ver: labels.length <= MAX_ETIQ, fmt: opts && opts.lbl ? opts.lbl : v => fN(v) }, legend: { display: false }, tooltip: { callbacks: { label: c => (opts && opts.fmt ? opts.fmt(c.parsed.y) : fN(c.parsed.y)) } } },
       scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10, maxRotation: 0 } }, y: { reverse: !!(opts && opts.rev), beginAtZero: !(opts && opts.rev), grace: opts && opts.rev ? '8%' : 0, grid: { color: ADC.c.piedra }, ticks: { precision: 0 } } } } };
-  // Si la gráfica ya existe, se actualiza en su sitio (sin destruirla ni re-animar desde cero)
-  const ch = CH[id];
-  if (ch && ch.config.type === tipo) { ch.data.labels = labels; ch.data.datasets[0] = ds; ch.options = cfg.options; ch.update('none'); return }
-  if (ch) ch.destroy();
+  // Se rehace la gráfica cada vez, sin animación: actualizarla en su sitio dejaba algunas sin repintar
+  // al cambiar Día/Semana/Mes o el rango (los datos cambiaban pero la imagen quedaba vieja).
+  cfg.options.animation = false;
+  if (CH[id]) CH[id].destroy();
   CH[id] = new Chart(document.getElementById(id), cfg);
 }
 // Agrupación automática: hasta 14 días por día, hasta 45 días por semana, más largo por mes
@@ -510,7 +510,7 @@ function lecEvo(g, ks, S, L, I, P) {
     const pr = ks.map(k => { const t = tramo(k); return { k, s: (S[k] || 0) / t.n, l: (L[k] || 0) / t.n } });
     if (pr.length <= 6) ps.push('Promedio por día: ' + pr.map(x => `${nomB(x.k)}, <b>${fN(x.s)}</b> sesiones y <b>${f1(x.l)}</b> leads`).join('; ') + '.');
     else { const mx = pr.reduce((m, x) => x.s > m.s ? x : m), mn = pr.reduce((m, x) => x.s < m.s ? x : m);
-      ps.push(`En promedio por día, el ${GRAN_T[g]} más fuerte fue ${nomB(mx.k)} (${fN(mx.s)} sesiones diarias) y el más flojo ${nomB(mn.k)} (${fN(mn.s)}).`) }
+      ps.push(`En promedio por día, ${g === 'semana' ? 'la semana más fuerte' : 'el ' + GRAN_T[g] + ' más fuerte'} fue ${nomB(mx.k)} (${fN(mx.s)} sesiones diarias) y ${g === 'semana' ? 'la más floja' : 'el más flojo'}, ${nomB(mn.k)} (${fN(mn.s)}).`) }
     const f0 = pr[0], fz = pr[pr.length - 1];
     if (pr.length >= 2 && f0.s && f0.l && fz.s > f0.s * 1.1 && fz.l < f0.l * 0.85) ps.push(`Ojo: entre ${nomB(f0.k)} y ${nomB(fz.k)} las visitas por día suben, pero los leads por día bajan. Llega más tráfico que no termina en formulario; en Canales y Campañas se ve de dónde viene.`);
   } else {
