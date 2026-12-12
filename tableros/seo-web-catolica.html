@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SEO y sitio web · Católica · Adcom</title>
+<link rel="icon" type="image/png" href="../assets/favicon-adcom.png">
+<link rel="apple-touch-icon" href="../assets/ds/logos/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/ds/fonts.css">
+<link rel="stylesheet" href="../assets/ds/tokens.css">
+<link rel="stylesheet" href="../assets/ds/bundle.css">
+<link rel="stylesheet" href="../assets/ds/adcom-dash.css">
+<link rel="stylesheet" href="tableros-catolica.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.rail-foot .last-upd{display:inline}
+.muted{color:var(--txt-suave)}
+.sec-note b{font-weight:500;color:var(--sumi)}
+.kpi-row-t{font-size:13px;color:var(--txt-suave);margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-4);margin-bottom:var(--space-6)}
+.kpis .card{padding:22px}
+.kpi-label{font-size:14px;color:var(--tinta-secundaria);margin-bottom:10px}
+.kpi-value{font-family:var(--font-display);font-weight:300;font-size:clamp(28px,3vw,38px);line-height:1;letter-spacing:-0.035em;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:13px;color:var(--txt-suave);margin-top:8px}
+.kpi-sub .up{color:var(--est-ok)} .kpi-sub .dn{color:var(--est-mal)}
+.note{font-size:13px;color:var(--txt-suave);margin-top:8px;line-height:1.55}
+.aviso{background:var(--washi);border-radius:var(--radius-card);padding:14px 18px;font-size:14px;color:var(--tinta-secundaria);line-height:1.55;margin-bottom:var(--space-4)}
+.aviso b{font-weight:500;color:var(--sumi)}
+.card-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--piedra)}
+.card-head .sp{flex:1}
+.chart-card{margin-bottom:0;padding:20px}
+.charts-2.evo-2x2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.charts-2.evo-2x2{grid-template-columns:minmax(0,1fr)}}
+.tbl-wrap{overflow:auto;max-height:560px}
+.tbl-wrap table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl-wrap th,.tbl-wrap td{padding:11px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--piedra);color:var(--tinta-secundaria)}
+.tbl-wrap th{font-weight:500;font-size:12px;color:var(--txt-suave);background:var(--papel);position:sticky;top:0;z-index:2;border-bottom:1px solid var(--sumi)}
+.tbl-wrap th:first-child,.tbl-wrap td:first-child{text-align:left}
+.tbl-wrap td:first-child{white-space:normal;min-width:150px;max-width:460px}
+.tbl-wrap td b{font-weight:500;color:var(--sumi)}
+.tbl-wrap td small{display:block;font-size:12px;color:var(--txt-suave);margin-top:2px;word-break:break-all}
+tr.tot td{font-weight:500;color:var(--sumi);background:var(--washi);border-top:1px solid var(--sumi)}
+tr.fu{cursor:pointer} tr.fu td{color:var(--sumi)} tr.fu:hover td{background:var(--washi)}
+tr.sub td{background:var(--washi)} tr.sub td:first-child{padding-left:34px}
+.arr{display:inline-block;width:14px;color:var(--txt-suave);font-size:10px}
+.bar-in{position:relative;height:22px;min-width:120px;background:var(--washi);border-radius:2px}
+.bar-in i{position:absolute;inset:0 auto 0 0;background:var(--lima);border-radius:2px}
+.bar-in b{position:relative;line-height:22px;padding-left:8px;font-weight:500;color:var(--sumi)}
+.t-pos{color:var(--est-ok)} .t-mid{color:var(--est-medio)} .t-neg{color:var(--est-mal)}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+input[type=search].q{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid var(--piedra-borde);border-radius:var(--radius-pill);background:var(--papel);width:260px;max-width:100%}
+@media(max-width:960px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tbl-wrap{max-height:460px}.qbtn,.tbtn{min-height:44px}}
+@media(max-width:520px){.kpis .card{padding:16px}.kpi-value{font-size:26px}}
+.lectura{background:var(--washi);border-left:3px solid var(--sumi);border-radius:0 var(--radius-card) var(--radius-card) 0;padding:16px 20px;margin:var(--space-4) 0 0;font-size:14px;line-height:1.6;color:var(--tinta-secundaria);max-width:980px}
+.lectura .lt{display:block;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--txt-suave);margin-bottom:6px}
+.lectura b{font-weight:500;color:var(--sumi)} .lectura p{margin:0 0 8px} .lectura p:last-child{margin:0}
+.hbar-wrap{position:relative;height:200px}
+details.ver-tabla{margin-top:var(--space-4)}
+details.ver-tabla>summary{cursor:pointer;font-size:14px;color:var(--tinta-secundaria);min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details.ver-tabla>summary::-webkit-details-marker{display:none}
+details.ver-tabla>summary::before{content:'▸';font-size:10px;width:12px} details.ver-tabla[open]>summary::before{content:'▾'}
+details.ver-tabla>summary:hover{color:var(--sumi)}
+.charts-2{align-items:start}
+</style>
+<link rel="stylesheet" href="../assets/ui-fechas/ui-fechas.css?v=1">
+</head>
+<body class="dash ad-root">
+<div id="loading"><div class="ld-logo"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></div><div class="spinner" aria-hidden="true"></div><div id="ld-msg" role="status">Cargando datos…</div></div>
+<div class="shell">
+<aside class="rail" id="rail" aria-label="Navegación del tablero">
+  <a class="rail-brand" href="../index.html" aria-label="Adcom, inicio"><img src="../assets/ds/logos/adcom-mark.png" alt="Adcom"></a>
+  <div class="rail-client"><small>Cliente</small><strong>Universidad Católica de Colombia</strong></div>
+  <nav class="rail-pages" aria-label="Tableros de Católica"><small>Tableros</small><a href="resumen-catolica.html">Resumen</a><a href="tablero-catolica.html">Pauta</a><a href="tablero-catolica-general.html">Todas las fuentes</a><a href="semaforo-gestion-catolica.html">Gestión comercial</a><a href="seo-web-catolica.html" aria-current="page">SEO y sitio web</a></nav>
+  <nav class="rail-nav"><small>En esta página</small>
+    <a href="#sec-res">Resumen</a><a href="#sec-evo">Evolución</a><a href="#sec-can">Canales</a><a href="#sec-camp">Campañas</a><a href="#sec-ia">Asistentes de IA</a><a href="#sec-con">Palabras clave</a><a href="#sec-opo">Oportunidades</a><a href="#sec-pag">Páginas</a><a href="#sec-prog">Programas</a><a href="#sec-form">Formularios y eventos</a><a href="#sec-disp">Dispositivos y ciudades</a></nav>
+  <div class="rail-foot"><span class="last-upd" id="last-upd-side"></span><button class="tbtn" onclick="location.reload()">Actualizar datos</button></div>
+</aside>
+<div class="col">
+<header class="topbar"><div class="in">
+  <div class="tb-row"><button class="tbtn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="rail">Menú</button>
+    <div id="quick" class="fg"><button class="qbtn" data-q="7">Últimos 7 días</button><button class="qbtn" data-q="30">Últimos 30 días</button><button class="qbtn" data-q="mes">Este mes</button><button class="qbtn" data-q="todo">Desde la apertura</button></div><span class="f-sep"></span>
+    <div class="fg fecha"><label class="fl" for="f-desde">Desde</label><input type="date" id="f-desde" min="2026-10-21"></div>
+    <div class="fg fecha"><label class="fl" for="f-hasta">Hasta</label><input type="date" id="f-hasta" min="2026-10-21"></div>
+    <span class="last-upd" id="last-upd"></span></div>
+</div></header>
+<main class="in">
+
+<section class="sec" id="sec-res">
+  <header class="sec-h"><span class="ad-eyebrow">Resumen</span><h2>El sitio de admisiones, en cifras.</h2><p class="sec-note" id="n-res"></p></header>
+  <p class="kpi-row-t">En el sitio · Google Analytics 4</p>
+  <div class="kpis" id="kpi-ga"></div>
+  <p class="kpi-row-t">En el buscador de Google · Search Console</p>
+  <div class="kpis" id="kpi-gsc"></div>
+  <div class="lectura" id="l-res"></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note">
+    <b>Sesiones, usuarios nuevos y páginas vistas</b>: GA4, propiedad «Admisiones Universidad Católica de Colombia - GA4», sumando los días del rango. <b>Leads enviados</b>: veces que se envió un formulario de información y el servidor lo aceptó (evento ucc_lead_enviado). Una persona puede enviar más de uno. <b>Clics a inscripción</b>: clics hacia la preinscripción en PAW (ucc_inscripcion_clic); miden la intención, no la preinscripción terminada. <b>Clics, impresiones, CTR y posición</b>: Search Console, solo páginas de admisiones.ucatolica.edu.co; la posición es el promedio ponderado por impresiones (tendencia, no un puesto exacto). Search Console publica sus datos con 2 a 3 días de atraso. La comparación es contra el periodo anterior de la misma duración; sin datos de antes de la apertura (21-oct-2026) no se compara.
+  </div></details>
+</section>
+
+<section class="sec sec-line" id="sec-evo">
+  <header class="sec-h"><span class="ad-eyebrow">Evolución</span><h2>Cómo se mueve cada indicador.</h2><p class="sec-note">Un gráfico por medida. Agrupa por día, semana o mes: se elige solo según el rango de fechas y puedes cambiarlo. La primera y la última semana o mes pueden estar incompletos.</p></header>
+  <div class="card-head" style="border:0;padding:0 0 14px"><span class="fl">Ver por</span><span class="seg" id="g-gran"></span><span class="muted" id="n-gran" style="font-size:13px"></span></div>
+  <div class="charts-2 evo-2x2">
+    <div class="card chart-card"><div class="chart-cap"><b>Sesiones por <span class="gran-t">día</span></b><span>GA4</span></div><div class="chart-wrap"><canvas id="c-ses" data-label="Sesiones por día"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Leads enviados por <span class="gran-t">día</span></b><span>GA4</span></div><div class="chart-wrap"><canvas id="c-lead" data-label="Leads enviados por día"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Clics desde Google por <span class="gran-t">día</span></b><span>Search Console</span></div><div class="chart-wrap"><canvas id="c-clic" data-label="Clics desde Google por día"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Posición media en Google por <span class="gran-t">día</span></b><span>Search Console · más arriba es mejor</span></div><div class="chart-wrap"><canvas id="c-pos" data-label="Posición media por día"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-evo"></div>
+</section>
+
+<section class="sec sec-line" id="sec-can">
+  <header class="sec-h"><span class="ad-eyebrow">Canales</span><h2>De dónde llega la gente y quién envía el formulario.</h2><p class="sec-note">Grupo de canales predeterminado de GA4. Pasa el cursor por una barra para ver el detalle.</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Sesiones por canal</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-can-ses" data-label="Sesiones por canal"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Leads por canal</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-can-lead" data-label="Leads por canal"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-can"></div>
+  <details class="ver-tabla"><summary>Ver la tabla con fuente y medio de cada canal</summary><div class="card tcard tbl-wrap"><table id="t-can"></table></div></details>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note"><b>Leads</b>: eventos clave ucc_lead_enviado atribuidos al canal de la sesión. <b>Leads por cada 100 sesiones</b>: leads ÷ sesiones × 100. <b>Directo</b> y <b>Sin asignar</b> agrupan las visitas a las que GA4 no puede ponerles campaña: enlaces sin UTM o con valores fuera del generador UTM institucional (por ejemplo Trafico_Pago o Facebook_Ads). Los canales pequeños se suman en «Otros» en las gráficas; la tabla los muestra todos.</div></details>
+</section>
+
+<section class="sec sec-line" id="sec-camp">
+  <header class="sec-h"><span class="ad-eyebrow">Campañas</span><h2>Las campañas con UTM.</h2><p class="sec-note">Solo visitas con nombre de campaña (utm_campaign).</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 campañas con más leads</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-camp-lead" data-label="Campañas con más leads"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 campañas con más sesiones</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-camp-ses" data-label="Campañas con más sesiones"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-camp"></div>
+  <details class="ver-tabla"><summary id="s-camp">Ver todas las campañas en tabla</summary><div class="card tcard"><div class="card-head"><input type="search" class="q" id="q-camp" placeholder="Buscar campaña, fuente o medio" aria-label="Buscar campaña"></div><div class="tbl-wrap"><table id="t-camp"></table></div></div></details>
+</section>
+
+<section class="sec sec-line" id="sec-ia">
+  <header class="sec-h"><span class="ad-eyebrow">Asistentes de IA</span><h2>Lo que llega desde ChatGPT y similares.</h2><p class="sec-note">Canal «Asistente de IA» de GA4, separado por fuente.</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Sesiones por asistente</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-ia-ses" data-label="Sesiones por asistente de IA"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Leads por asistente</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-ia-lead" data-label="Leads por asistente de IA"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-ia"></div>
+  <details class="ver-tabla"><summary>Ver la tabla</summary><div class="card tcard tbl-wrap"><table id="t-ia"></table></div></details>
+</section>
+
+<section class="sec sec-line" id="sec-con">
+  <header class="sec-h"><span class="ad-eyebrow">Palabras clave</span><h2>Con qué búsquedas nos encuentran en Google.</h2><p class="sec-note">Search Console agrupado por semana (lunes a domingo): se incluyen las semanas que tocan el rango elegido.</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Clics: búsquedas de marca y genéricas</b><span>Search Console</span></div><div class="hbar-wrap"><canvas id="h-con-marca" data-label="Clics por tipo de búsqueda"></canvas></div>
+      <div class="chart-cap" style="margin:22px 0 14px"><b>Búsquedas genéricas según su posición en Google</b><span>cantidad de búsquedas</span></div><div class="hbar-wrap"><canvas id="h-con-pos" data-label="Búsquedas genéricas por posición"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 búsquedas genéricas con más clics</b><span>Search Console</span></div><div class="hbar-wrap"><canvas id="h-con-top" data-label="Búsquedas genéricas con más clics"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-con"></div>
+  <details class="ver-tabla"><summary>Ver todas las búsquedas en tabla (con filtros y buscador)</summary><div class="card tcard"><div class="card-head"><span class="seg" id="g-marca"></span><span class="sp"></span><span class="seg" id="g-ord"></span><input type="search" class="q" id="q-con" placeholder="Buscar palabra" aria-label="Buscar palabra clave"></div><div class="tbl-wrap"><table id="t-con"></table></div></div></details>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note"><b>De marca</b>: búsquedas que contienen «católica», «catolica», «ucatolica» o «ucc». <b>Genéricas</b>: el resto (por ejemplo «especialización en derecho tributario»). Google oculta las búsquedas muy poco frecuentes por privacidad, así que la suma de estas búsquedas es menor que los clics totales del resumen. La tabla muestra las primeras 200.</div></details>
+</section>
+
+<section class="sec sec-line" id="sec-opo">
+  <header class="sec-h"><span class="ad-eyebrow">Oportunidades</span><h2>Dónde un empujón trae más clics.</h2><p class="sec-note">Las dos listas de trabajo: búsquedas que ya aparecen cerca del primer lugar y páginas que se ven mucho pero reciben pocos clics. Se muestran las 10 con más impresiones.</p></header>
+  <div class="charts-2">
+    <div class="card tcard"><div class="card-head"><b>Búsquedas genéricas en posición 4 a 20</b><span class="sp"></span><span class="muted" style="font-size:13px" id="c-opo"></span></div><div class="tbl-wrap"><table id="t-opo"></table></div></div>
+    <div class="card tcard"><div class="card-head"><b>Páginas con muchas impresiones y CTR bajo</b><span class="sp"></span><span class="muted" style="font-size:13px" id="c-ctr"></span></div><div class="tbl-wrap"><table id="t-ctr"></table></div></div>
+  </div>
+  <div class="lectura" id="l-opo"></div>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note">Búsquedas: genéricas (sin «católica», «ucatolica» o «ucc»), con 30 impresiones o más y posición media entre 4 y 20. Las de marca se excluyen: ahí el sitio ya compite con el portal y no es una oportunidad de posicionamiento. Una búsqueda en posición 4 a 20 está en la primera o segunda página de Google: mejorar el contenido o el enlazado interno de su página puede subirla al top 3, donde se concentra la mayoría de los clics. La «página que más aparece» sale del acumulado desde la apertura. Páginas: 200 impresiones o más y CTR menor a 2 %; suelen mejorar con un título y una descripción más atractivos en Google.</div></details>
+</section>
+
+<section class="sec sec-line" id="sec-pag">
+  <header class="sec-h"><span class="ad-eyebrow">Páginas</span><h2>Cada página: Google y lo que pasa después.</h2><p class="sec-note">Une Search Console (cómo aparece en Google) con GA4 (sesiones que empiezan en esa página y sus leads).</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 páginas con más clics desde Google</b><span>Search Console</span></div><div class="hbar-wrap"><canvas id="h-pag-clic" data-label="Páginas con más clics desde Google"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 páginas de entrada con más leads</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-pag-lead" data-label="Páginas de entrada con más leads"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-pag"></div>
+  <details class="ver-tabla"><summary>Ver todas las páginas en tabla (con buscador)</summary><div class="card tcard"><div class="card-head"><input type="search" class="q" id="q-pag" placeholder="Buscar página" aria-label="Buscar página"></div><div class="tbl-wrap"><table id="t-pag"></table></div></div></details>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note"><b>Sesiones de entrada</b>: sesiones que empezaron en esa página, de cualquier canal. <b>Leads</b>: leads de esas sesiones, sin importar en qué página se envió el formulario. El nombre de la página sale de su título en el sitio.</div></details>
+</section>
+
+<section class="sec sec-line" id="sec-prog">
+  <header class="sec-h"><span class="ad-eyebrow">Programas</span><h2>Las fichas de programa.</h2><p class="sec-note">Leads enviados desde la ficha de cada programa, por nivel y por programa.</p></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Leads en la ficha, por nivel</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-niv" data-label="Leads en la ficha por nivel"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Los 10 programas con más leads en su ficha</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-prog-top" data-label="Programas con más leads"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-prog"></div>
+  <details class="ver-tabla"><summary>Ver la tabla por nivel y programa</summary><div class="card tcard tbl-wrap"><table id="t-prog"></table></div></details>
+  <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note"><b>Leads en la ficha</b>: formularios enviados desde la ficha del programa. Los leads de la portada o de las páginas de nivel no se asignan a un programa aquí. <b>Clics a inscripción</b>: clics en «Inscríbete ahora» desde la ficha; los de la barra fija en otras páginas no tienen programa.</div></details>
+</section>
+
+<section class="sec sec-line" id="sec-form">
+  <header class="sec-h"><span class="ad-eyebrow">Formularios y eventos</span><h2>Desde dónde se envía y a dónde se va.</h2></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Leads por formulario de origen</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-form" data-label="Leads por formulario"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Clics de salida hacia otros sitios</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-sal" data-label="Clics de salida"></canvas></div></div>
+  </div>
+  <div class="card chart-card" style="margin-top:var(--space-4)"><div class="chart-cap"><b>Formularios de eventos abiertos</b><span>ucc_evento_formulario · no es conversión</span></div><div class="hbar-wrap"><canvas id="h-ev" data-label="Formularios de eventos abiertos"></canvas></div></div>
+  <div class="lectura" id="l-form"></div>
+</section>
+
+<section class="sec sec-line" id="sec-disp">
+  <header class="sec-h"><span class="ad-eyebrow">Dispositivos y ciudades</span><h2>Desde qué equipo y desde dónde.</h2></header>
+  <div class="charts-2">
+    <div class="card chart-card"><div class="chart-cap"><b>Sesiones por dispositivo</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-dev" data-label="Sesiones por dispositivo"></canvas></div>
+      <div class="chart-cap" style="margin:22px 0 14px"><b>Leads por cada 100 sesiones, por dispositivo</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-dev-t" data-label="Leads por 100 sesiones por dispositivo"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b>Las 10 ciudades con más sesiones</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-geo" data-label="Ciudades con más sesiones"></canvas></div></div>
+  </div>
+  <div class="lectura" id="l-disp"></div>
+  <details class="ver-tabla"><summary>Ver las tablas de dispositivos y ciudades</summary><div class="charts-2">
+    <div class="card tcard"><div class="card-head"><b>Por dispositivo</b></div><div class="tbl-wrap"><table id="t-dev"></table></div></div>
+    <div class="card tcard"><div class="card-head"><b>Ciudades con más sesiones</b></div><div class="tbl-wrap"><table id="t-geo"></table></div></div>
+  </div></details>
+</section>
+
+<footer class="pie"><span>Fuente: Google Analytics 4 y Search Console del sitio admisiones.ucatolica.edu.co, pestañas GA4_* y GSC_* de la [Catolica] Fuente de datos (se actualizan cada 4 h). Solo totales, sin datos personales.</span><span>Adcom · Brand Group</span></footer>
+</main>
+</div>
+</div>
+<script src="../assets/ds/adcom-dash.js"></script>
+<script>
+'use strict';
+const SHEET_ID = '1uIBe2IadpAWIpVbqUp0RO8THfEw8Mjlrl_1VvORw_rs';
+const APERTURA = '2026-10-21';
+const MESES = ['', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Encabezado esperado de cada pestaña: si no coincide, no se usa (evita leer otra pestaña por error).
+const HOJAS = {
+  GA4_DIARIO: 'fecha,usuarios_activos,usuarios_nuevos,sesiones,sesiones_con_interaccion,paginas_vistas,segundos_interaccion',
+  GA4_CANALES: 'fecha,canal,fuente,medio,campana,sesiones,sesiones_con_interaccion,usuarios_activos,leads,visitas_solicitadas,clics_inscripcion',
+  GA4_ENTRADAS: 'fecha,pagina_entrada,canal,sesiones,sesiones_con_interaccion,leads,clics_inscripcion',
+  GA4_CONVERSIONES: 'fecha,evento,pagina,canal,formulario,id_programa,evento_slug,eventos,usuarios',
+  GA4_SALIDAS: 'fecha,pagina,url_salida,clics,usuarios',
+  GA4_DISPOSITIVO: 'fecha,dispositivo,canal,sesiones,usuarios_activos,leads',
+  GA4_GEO: 'fecha,pais,region,ciudad,sesiones,usuarios_activos,leads',
+  GA4_TITULOS: 'pagina,titulo,paginas_vistas',
+  GSC_DIARIO: 'fecha,clics,impresiones,ctr,posicion',
+  GSC_PAGINAS: 'fecha,pagina,clics,impresiones,ctr,posicion',
+  GSC_CONSULTAS: 'semana,consulta,clics,impresiones,ctr,posicion',
+  GSC_CONSULTA_PAGINA: 'consulta,pagina,clics,impresiones,ctr,posicion',
+  GSC_DISPOSITIVO: 'fecha,dispositivo,clics,impresiones,ctr,posicion',
+  SEO_LOG: 'fecha_hora,estado,usuario,segundos,detalle'
+};
+const T = {};
+
+// ── Utilidades ───────────────────────────────────────────────────────────────
+const num = v => { let s = String(v ?? '').trim(); if (!s) return 0; if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : 0 };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fN = n => (n && isFinite(n)) ? Math.round(n).toLocaleString('es-CO') : '0';
+const fP = (a, b) => b ? (a / b * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %' : '—';
+const f1 = n => (n === null || !isFinite(n)) ? '—' : n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const tasa = (l, s) => s ? f1(l / s * 100) : '—';
+const fDate = s => { const p = s.split('-'); return `${+p[2]} ${MESES[+p[1]]}` };
+const addDays = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
+const hoy = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+const lunes = s => { const d = new Date(Date.parse(s)); return addDays(s, -((d.getUTCDay() + 6) % 7)) };
+const pos = (pp, im) => im ? pp / im : null;
+// Misma ruta en GA4 y Search Console: sin parámetros y con barra final (salvo archivos como .pdf)
+const ruta = r => { let s = String(r || '').split('?')[0].split('#')[0]; if (!s || s === '(not set)') return s; if (!/\.[a-z0-9]{2,5}$/i.test(s) && !s.endsWith('/')) s += '/'; return s };
+
+const CANAL = { 'Direct': 'Directo', 'Organic Search': 'Búsqueda orgánica', 'Paid Search': 'Búsqueda de pago', 'Paid Social': 'Social de pago',
+  'Organic Social': 'Social orgánico', 'Unassigned': 'Sin asignar', 'AI Assistant': 'Asistente de IA', 'Referral': 'Referencia', 'Email': 'Correo electrónico',
+  'Paid Other': 'Otros de pago', 'Cross-network': 'Multicanal', 'Organic Video': 'Video orgánico', 'Paid Video': 'Video de pago', 'Display': 'Display',
+  'Organic Shopping': 'Shopping orgánico', 'Paid Shopping': 'Shopping de pago', 'SMS': 'SMS', 'Affiliates': 'Afiliados', 'Audio': 'Audio', 'Mobile Push Notifications': 'Notificaciones push' };
+const canal = c => CANAL[c] || c || '(sin dato)';
+const esIA = c => /ai assistant/i.test(c);
+const SIN_ATRIB = ['Direct', 'Unassigned'];
+const FORM = { programa_oferta: 'Ficha de programa', portada: 'Portada', nivel: 'Página de nivel (pregrado, posgrado…)', programa_educon: 'Ficha de Educación Continuada', listado_educon: 'Listado de Educación Continuada' };
+const DISP = { desktop: 'Computador', mobile: 'Celular', tablet: 'Tableta', DESKTOP: 'Computador', MOBILE: 'Celular', TABLET: 'Tableta', smart_tv: 'Televisor' };
+const esMarca = q => /cat[oó]lica|ucatolica|\bucc\b/i.test(q);
+
+// Nivel de una ficha de programa según su ruta
+function nivelDe(r) {
+  if (/^\/pregrado\/[^/]+\/$/.test(r)) return 'Pregrado';
+  if (/^\/posgrado\/especializacion\/[^/]+\/$/.test(r)) return 'Especialización';
+  if (/^\/posgrado\/maestria\/[^/]+\/$/.test(r)) return 'Maestría';
+  if (/^\/posgrado\/doctorado\/[^/]+\/$/.test(r)) return 'Doctorado';
+  if (/^\/educacion-continuada\/[^/]+\/$/.test(r)) return 'Educación Continuada';
+  return '';
+}
+const NIVELES = ['Pregrado', 'Especialización', 'Maestría', 'Doctorado', 'Educación Continuada'];
+
+// Nombre legible de una página: su título en el sitio sin el sufijo de marca; si no hay, la ruta
+let TIT = {};
+function nombre(r) {
+  if (TIT[r]) return TIT[r];
+  if (r === '/') return 'Portada';
+  const ult = r.split('/').filter(Boolean).pop() || r;
+  const t = ult.replace(/-/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function armarTitulos() {
+  const mejor = {};
+  (T.GA4_TITULOS || []).forEach(f => {
+    const r = ruta(f[0]), t = String(f[1] || '').split(/\s[|–—-]\s/)[0].trim(), v = num(f[2]);
+    if (!t || t === '(not set)') return;
+    if (!mejor[r] || v > mejor[r].v) mejor[r] = { t, v };
+  });
+  TIT = {}; Object.keys(mejor).forEach(r => TIT[r] = mejor[r].t);
+}
+
+// ── Lectura ──────────────────────────────────────────────────────────────────
+function leer(hoja) {
+  return new Promise(ok => {
+    const u = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(hoja)}&_=${Date.now()}`;
+    Papa.parse(u, { download: true, header: false, skipEmptyLines: true,
+      complete: r => { const enc = (r.data[0] || []).map(x => String(x).trim()).join(','); ok(enc === HOJAS[hoja] ? r.data.slice(1) : []) },
+      error: () => ok([]) });
+  });
+}
+
+// ── Estado ───────────────────────────────────────────────────────────────────
+let D1 = APERTURA, D2 = hoy();
+const inR = f => f >= D1 && f <= D2;
+const CH = {};
+const UI = { gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
+
+function rango(q) {
+  const h = hoy();
+  if (q === '7') { D1 = addDays(h, -6); D2 = h }
+  else if (q === '30') { D1 = addDays(h, -29); D2 = h }
+  else if (q === 'mes') { D1 = h.slice(0, 8) + '01'; D2 = h }
+  else { D1 = APERTURA; D2 = h }
+  if (D1 < APERTURA) D1 = APERTURA;
+  document.getElementById('f-desde').value = D1; document.getElementById('f-hasta').value = D2;
+  document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+  UI.gran = 'auto';
+  render();
+}
+
+// ── Cálculos por rango ───────────────────────────────────────────────────────
+function sumGA(d1, d2) {
+  const o = { ses: 0, nue: 0, pv: 0, lead: 0, ins: 0, vis: 0, dias: 0 };
+  (T.GA4_DIARIO || []).forEach(f => { if (f[0] >= d1 && f[0] <= d2) { o.nue += num(f[2]); o.ses += num(f[3]); o.pv += num(f[5]); o.dias++ } });
+  (T.GA4_CONVERSIONES || []).forEach(f => { if (f[0] >= d1 && f[0] <= d2) {
+    const e = num(f[7]); if (f[1] === 'ucc_lead_enviado') o.lead += e; else if (f[1] === 'ucc_inscripcion_clic') o.ins += e; else if (f[1] === 'ucc_visita_solicitada') o.vis += e } });
+  return o;
+}
+function sumGSC(d1, d2) {
+  const o = { clic: 0, imp: 0, pp: 0, dias: 0 };
+  (T.GSC_DIARIO || []).forEach(f => { if (f[0] >= d1 && f[0] <= d2) { const im = num(f[2]); o.clic += num(f[1]); o.imp += im; o.pp += num(f[4]) * im; o.dias++ } });
+  return o;
+}
+function varTxt(a, b, inverso) {
+  if (b === null || !b) return '<span class="muted">sin periodo anterior para comparar</span>';
+  const d = (a - b) / b, bueno = inverso ? d < 0 : d > 0;
+  return `<span class="${Math.abs(d) < 0.005 ? '' : bueno ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${(d * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %</span> vs. periodo anterior`;
+}
+function kpi(lbl, val, sub) { return `<div class="card"><div class="kpi-label">${lbl}</div><div class="kpi-value">${val}</div><div class="kpi-sub">${sub}</div></div>` }
+
+function renderKpis() {
+  const n = Math.round((Date.parse(D2) - Date.parse(D1)) / 864e5) + 1;
+  const p2 = addDays(D1, -1), p1 = addDays(D1, -n), hayPrev = p1 >= APERTURA;
+  const a = sumGA(D1, D2), b = hayPrev ? sumGA(p1, p2) : null;
+  const g = sumGSC(D1, D2), gb = hayPrev ? sumGSC(p1, p2) : null;
+  const tA = a.ses ? a.lead / a.ses * 100 : 0, tB = b && b.ses ? b.lead / b.ses * 100 : null;
+  document.getElementById('kpi-ga').innerHTML =
+    kpi('Sesiones', fN(a.ses), varTxt(a.ses, b && b.ses)) +
+    kpi('Usuarios nuevos', fN(a.nue), varTxt(a.nue, b && b.nue)) +
+    kpi('Leads enviados', fN(a.lead), varTxt(a.lead, b && b.lead)) +
+    kpi('Leads por cada 100 sesiones', f1(tA), varTxt(tA, tB)) +
+    kpi('Clics a inscripción (PAW)', fN(a.ins), varTxt(a.ins, b && b.ins));
+  const ctr = g.imp ? g.clic / g.imp : 0, ctrB = gb && gb.imp ? gb.clic / gb.imp : null;
+  const ps = pos(g.pp, g.imp), psB = gb ? pos(gb.pp, gb.imp) : null;
+  const consultas = new Set(); (T.GSC_CONSULTAS || []).forEach(f => { if (f[0] >= lunes(D1) && f[0] <= D2) consultas.add(f[1]) });
+  document.getElementById('kpi-gsc').innerHTML =
+    kpi('Clics desde Google', fN(g.clic), varTxt(g.clic, gb && gb.clic)) +
+    kpi('Impresiones', fN(g.imp), varTxt(g.imp, gb && gb.imp)) +
+    kpi('CTR', g.imp ? fP(g.clic, g.imp) : '—', varTxt(ctr, ctrB)) +
+    kpi('Posición media', f1(ps), psB ? varTxt(ps, psB, true) : varTxt(0, null)) +
+    kpi('Búsquedas distintas', fN(consultas.size), '<span class="muted">con al menos una impresión</span>');
+  const gMax = (T.GSC_DIARIO || []).reduce((m, f) => f[0] > m ? f[0] : m, '');
+  document.getElementById('n-res').innerHTML = `Del <b>${fDate(D1)}</b> al <b>${fDate(D2)}</b> (${n} días). Search Console tiene datos hasta el <b>${gMax ? fDate(gMax) : '—'}</b>.`;
+  lecRes(n, a, b, g, gb);
+}
+
+// ── Gráficos día a día (una medida por gráfico, sin doble eje) ──────────────
+function serie(rows, col, d1, d2, agg) {
+  const m = {}; rows.forEach(f => { if (f[0] >= d1 && f[0] <= d2) m[f[0]] = (m[f[0]] || 0) + agg(f) }); return m;
+}
+// Etiquetas de datos encima de cada barra o punto, solo con 31 días o menos (desde la apertura serían ilegibles).
+// Si no caben en horizontal, se escriben en vertical.
+const MAX_ETIQ = 31;
+const etiquetas = {
+  id: 'etiquetas',
+  afterDatasetsDraw(chart, args, o) {
+    if (!o || !o.ver) return;
+    const ctx = chart.ctx, meta = chart.getDatasetMeta(0), datos = chart.data.datasets[0].data, area = chart.chartArea;
+    const hueco = area.width / Math.max(datos.length, 1);
+    ctx.save(); ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillStyle = ADC.c.sumi;
+    meta.data.forEach((el, i) => {
+      const v = datos[i]; if (v === null || v === undefined) return;
+      const txt = o.fmt(v), w = ctx.measureText(txt).width;
+      if (w + 4 <= hueco) { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, el.x, el.y - 4) }
+      else { ctx.save(); ctx.translate(el.x, el.y - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 0); ctx.restore() }
+    });
+    ctx.restore();
+  }
+};
+function dibujar(id, labels, data, color, opts) {
+  const tipo = opts && opts.line ? 'line' : 'bar';
+  const ds = { data, backgroundColor: color, borderColor: color, maxBarThickness: labels.length <= 12 ? 44 : 18, tension: .25, spanGaps: true, pointRadius: labels.length < 15 ? 3 : 0 };
+  const cfg = { type: tipo, data: { labels, datasets: [ds] }, plugins: [etiquetas], options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: labels.length <= MAX_ETIQ ? 34 : 4, left: 8, right: 22 } },
+      plugins: { etiquetas: { ver: labels.length <= MAX_ETIQ, fmt: opts && opts.lbl ? opts.lbl : v => fN(v) }, legend: { display: false }, tooltip: { callbacks: { label: c => (opts && opts.fmt ? opts.fmt(c.parsed.y) : fN(c.parsed.y)) } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10, maxRotation: 0 } }, y: { reverse: !!(opts && opts.rev), beginAtZero: !(opts && opts.rev), grace: opts && opts.rev ? '8%' : 0, grid: { color: ADC.c.piedra }, ticks: { precision: 0 } } } } };
+  // Si la gráfica ya existe, se actualiza en su sitio (sin destruirla ni re-animar desde cero)
+  const ch = CH[id];
+  if (ch && ch.config.type === tipo) { ch.data.labels = labels; ch.data.datasets[0] = ds; ch.options = cfg.options; ch.update('none'); return }
+  if (ch) ch.destroy();
+  CH[id] = new Chart(document.getElementById(id), cfg);
+}
+// Agrupación automática: hasta 14 días por día, hasta 45 días por semana, más largo por mes
+const granAuto = () => { const n = Math.round((Date.parse(D2) - Date.parse(D1)) / 864e5) + 1; return n <= 14 ? 'dia' : n <= 45 ? 'semana' : 'mes' };
+const GRAN_T = { dia: 'día', semana: 'semana', mes: 'mes' };
+function cubeta(f, g) { return g === 'mes' ? f.slice(0, 7) : g === 'semana' ? lunes(f) : f }
+function etiq(k, g) { if (g === 'mes') { const p = k.split('-'); return MESES[+p[1]] + ' ' + p[0] } return g === 'semana' ? 'sem. ' + fDate(k) : fDate(k) }
+function renderEvo() {
+  const g = UI.gran === 'auto' ? granAuto() : UI.gran;
+  const ks = []; for (let d = D1; d <= D2; d = addDays(d, 1)) { const k = cubeta(d, g); if (ks[ks.length - 1] !== k) ks.push(k) }
+  const lbl = ks.map(k => etiq(k, g));
+  const S = {}, L = {}, C = {}, I = {}, P = {};
+  (T.GA4_DIARIO || []).forEach(f => { if (inR(f[0])) { const k = cubeta(f[0], g); S[k] = (S[k] || 0) + num(f[3]) } });
+  (T.GA4_CONVERSIONES || []).forEach(f => { if (f[1] === 'ucc_lead_enviado' && inR(f[0])) { const k = cubeta(f[0], g); L[k] = (L[k] || 0) + num(f[7]) } });
+  (T.GSC_DIARIO || []).forEach(f => { if (inR(f[0])) { const k = cubeta(f[0], g), im = num(f[2]); C[k] = (C[k] || 0) + num(f[1]); I[k] = (I[k] || 0) + im; P[k] = (P[k] || 0) + num(f[4]) * im } });
+  dibujar('c-ses', lbl, ks.map(k => S[k] || 0), ADC.c.sumi);
+  dibujar('c-lead', lbl, ks.map(k => L[k] || 0), ADC.c.meta);
+  // Search Console va 2-3 días atrás: los últimos días sin dato quedan vacíos, no en cero
+  dibujar('c-clic', lbl, ks.map(k => I[k] === undefined ? null : C[k]), ADC.c.google);
+  dibujar('c-pos', lbl, ks.map(k => I[k] ? P[k] / I[k] : null), ADC.c.tiktok, { line: true, rev: true, fmt: v => 'posición ' + f1(v), lbl: v => f1(v) });
+  document.querySelectorAll('.gran-t').forEach(e => e.textContent = GRAN_T[g]);
+  segBtns('g-gran', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']], g, v => { UI.gran = v; renderEvo() });
+  document.getElementById('n-gran').textContent = UI.gran === 'auto' ? 'elegido según el rango' : '';
+  lecEvo(g, ks, S, L, I, P);
+}
+
+// ── Barras horizontales: una medida por gráfico, el número al final de cada barra ──
+const corta = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s };
+const etqBarras = { id: 'etqBarras', afterDatasetsDraw(chart, a, o) {
+  if (!o || !o.fmt) return; const ctx = chart.ctx, meta = chart.getDatasetMeta(0), d = chart.data.datasets[0].data;
+  ctx.save(); ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillStyle = ADC.c.sumi; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  meta.data.forEach((el, i) => { if (d[i] != null) ctx.fillText(o.fmt(d[i]), el.x + 6, el.y) }); ctx.restore() } };
+function barras(id, items, color, o) {
+  o = o || {};
+  if (!items.length) items = [{ nm: 'Sin datos en el rango', v: null }];
+  const el = document.getElementById(id); el.parentElement.style.height = Math.max(70, items.length * 30 + 20) + 'px';
+  const labels = items.map(x => x.nm), fmt = o.fmt || (v => fN(v));
+  const ds = { data: items.map(x => x.v), backgroundColor: color, borderRadius: 3, maxBarThickness: 20 };
+  const options = { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { right: 70, left: 6 } },
+    plugins: { legend: { display: false }, etqBarras: { fmt },
+      tooltip: { callbacks: { title: c => labels[c[0].dataIndex], label: c => fmt(c.parsed.x) + (items[c.dataIndex].tip ? ' · ' + items[c.dataIndex].tip : '') } } },
+    scales: { x: { beginAtZero: true, grid: { display: false }, ticks: { display: false }, border: { display: false } },
+      y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, padding: 6, callback: v => corta(labels[v] || '', Math.min(o.corte || 30, el.parentElement.clientWidth < 420 ? 13 : 99)) }, afterFit: ax => { const mx = el.parentElement.clientWidth * (el.parentElement.clientWidth < 420 ? 0.42 : 0.45); if (ax.width > mx) ax.width = mx } } } };
+  const ch = CH[id];
+  if (ch) { ch.data.labels = labels; ch.data.datasets[0] = ds; ch.options = options; ch.resize(); ch.update('none'); return }
+  CH[id] = new Chart(el, { type: 'bar', data: { labels, datasets: [ds] }, plugins: [etqBarras], options });
+}
+// Primeros n elementos y el resto sumado en «Otros»
+function topOtros(ks, val, n, nm) { const t = ks.slice(0, n).map(k => ({ k, nm: nm(k), v: val(k) })); const r = ks.slice(n).reduce((s, k) => s + val(k), 0); if (r) t.push({ k: null, nm: 'Otros', v: r }); return t }
+// Bloque «Qué nos dice» debajo de cada sección
+function lectura(id, ps) { document.getElementById(id).innerHTML = '<span class="lt">Qué nos dice</span>' + ps.filter(Boolean).map(p => `<p>${p}</p>`).join('') }
+const dPct = (a, b) => { if (!b) return '—'; const d = (a - b) / b * 100; return `<b>${d > 0 ? '+' : ''}${d.toLocaleString('es-CO', { maximumFractionDigits: 0 })} %</b>` };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_L = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const diaSem = k => DIAS[new Date(Date.parse(k)).getUTCDay()];
+const gscMax = () => (T.GSC_DIARIO || []).reduce((m, f) => f[0] > m ? f[0] : m, '');
+const pagTxt = p => p === null ? '' : p <= 3 ? 'entre los tres primeros resultados' : p <= 10 ? 'en la primera página de resultados' : p <= 20 ? 'en la segunda página de resultados' : 'más allá de la segunda página';
+
+function lecRes(n, a, b, g, gb) {
+  const ps = [`En estos <b>${n} días</b> el sitio recibió <b>${fN(a.ses)} sesiones</b> (unas ${fN(a.dias ? a.ses / a.dias : 0)} por día) y <b>${fN(a.lead)} leads</b>: de cada 100 visitas, <b>${f1(a.ses ? a.lead / a.ses * 100 : 0)}</b> terminan enviando el formulario. Además hubo ${fN(a.ins)} clics hacia la preinscripción en PAW (intención de inscribirse, no inscripción terminada).`];
+  if (g.imp) { const p = pos(g.pp, g.imp); ps.push(`En Google el sitio apareció <b>${fN(g.imp)} veces</b> y recibió <b>${fN(g.clic)} clics</b>: de cada 100 personas que lo vieron en los resultados, ${f1(g.clic / g.imp * 100)} entraron. La posición media de ${f1(p)} quiere decir que, en promedio, aparece ${pagTxt(p)}.`) }
+  if (b && b.ses) ps.push(`Frente a los ${n} días anteriores: sesiones ${dPct(a.ses, b.ses)}, leads ${dPct(a.lead, b.lead)}` + (gb && gb.clic ? `, clics desde Google ${dPct(g.clic, gb.clic)}.` : '.'));
+  else ps.push('No hay comparación con el periodo anterior: el sitio abrió el 21 de octubre y antes de esa fecha no hay datos para un periodo igual de largo. Elige 7 o 30 días para ver la variación.');
+  const gm = gscMax(); if (gm && gm < D2) ps.push(`Las cifras de Google llegan hasta el ${fDate(gm)}: Search Console publica con 2 a 3 días de atraso.`);
+  lectura('l-res', ps);
+}
+
+function lecEvo(g, ks, S, L, I, P) {
+  const ps = [];
+  const tramo = k => { let ini, fin;
+    if (g === 'mes') { ini = k + '-01'; const [y, m] = k.split('-').map(Number); fin = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) }
+    else if (g === 'semana') { ini = k; fin = addDays(k, 6) } else { ini = fin = k }
+    const a = ini < D1 ? D1 : ini, b = fin > D2 ? D2 : fin, dd = (x, y) => Math.round((Date.parse(y) - Date.parse(x)) / 864e5) + 1;
+    return { n: dd(a, b), tot: dd(ini, fin), ini, fin, a, b } };
+  const nomB = k => g === 'mes' ? MESES_L[+k.split('-')[1]] : g === 'semana' ? 'la semana del ' + fDate(k) : fDate(k);
+  if (!ks.length) return lectura('l-evo', ['Sin datos en el rango.']);
+  if (g !== 'dia') {
+    const inc = [];
+    [...new Set([ks[0], ks[ks.length - 1]])].forEach(k => { const t = tramo(k); if (t.n >= t.tot) return;
+      const por = (t.a === APERTURA && t.ini < APERTURA) ? ' (el sitio abrió el 21 de octubre)' : (t.b === hoy() && t.fin > t.b) ? ' (va hasta hoy)' : t.a > t.ini ? ' (el rango elegido empieza a mitad)' : ' (el rango elegido termina a mitad)';
+      inc.push(`<b>${inc.length ? nomB(k) : cap(nomB(k))}</b> solo cuenta ${t.n} de sus ${t.tot} días${por}`) });
+    if (inc.length) ps.push(inc.join(' y ') + `: por eso ${inc.length > 1 ? 'sus barras se ven más bajas' : 'su barra se ve más baja'}, aunque el interés no haya caído. Para comparar parejo hay que mirar el promedio por día.`);
+    const pr = ks.map(k => { const t = tramo(k); return { k, s: (S[k] || 0) / t.n, l: (L[k] || 0) / t.n } });
+    if (pr.length <= 6) ps.push('Promedio por día: ' + pr.map(x => `${nomB(x.k)}, <b>${fN(x.s)}</b> sesiones y <b>${f1(x.l)}</b> leads`).join('; ') + '.');
+    else { const mx = pr.reduce((m, x) => x.s > m.s ? x : m), mn = pr.reduce((m, x) => x.s < m.s ? x : m);
+      ps.push(`En promedio por día, el ${GRAN_T[g]} más fuerte fue ${nomB(mx.k)} (${fN(mx.s)} sesiones diarias) y el más flojo ${nomB(mn.k)} (${fN(mn.s)}).`) }
+    const f0 = pr[0], fz = pr[pr.length - 1];
+    if (pr.length >= 2 && f0.s && f0.l && fz.s > f0.s * 1.1 && fz.l < f0.l * 0.85) ps.push(`Ojo: entre ${nomB(f0.k)} y ${nomB(fz.k)} las visitas por día suben, pero los leads por día bajan. Llega más tráfico que no termina en formulario; en Canales y Campañas se ve de dónde viene.`);
+  } else {
+    const mx = ks.reduce((m, k) => (S[k] || 0) > (S[m] || 0) ? k : m, ks[0]), ml = ks.reduce((m, k) => (L[k] || 0) > (L[m] || 0) ? k : m, ks[0]);
+    ps.push(`El día con más visitas fue el <b>${diaSem(mx)} ${fDate(mx)}</b> (${fN(S[mx])} sesiones)` + (ml === mx ? ` y también el de más leads (${fN(L[ml])}).` : ` y el de más leads el <b>${diaSem(ml)} ${fDate(ml)}</b> (${fN(L[ml])}).`) + (D2 === hoy() ? ' El último día es hoy y va incompleto, por eso se ve bajo.' : ''));
+    const cerr = ks.filter(k => k !== hoy()), fs = cerr.filter(k => /^(sábado|domingo)$/.test(diaSem(k))), es = cerr.filter(k => fs.indexOf(k) < 0);
+    if (fs.length && es.length) { const pf = fs.reduce((s, k) => s + (S[k] || 0), 0) / fs.length, pe = es.reduce((s, k) => s + (S[k] || 0), 0) / es.length;
+      ps.push(pf < pe * 0.9 ? `Los fines de semana el tráfico baja: ${fN(pf)} sesiones por día, frente a ${fN(pe)} entre semana.` : `Fines de semana y días hábiles se mueven parecido (${fN(pf)} y ${fN(pe)} sesiones por día).`) }
+  }
+  const gm = gscMax(); if (gm && gm < D2) ps.push(`Las dos gráficas de Google llegan hasta el ${fDate(gm)} (Search Console publica con 2 a 3 días de atraso): por eso el final se ve vacío o más bajo.`);
+  const kp = ks.filter(k => I[k]);
+  if (kp.length >= 2) { const p0 = P[kp[0]] / I[kp[0]], p1 = P[kp[kp.length - 1]] / I[kp[kp.length - 1]];
+    ps.push(`La posición media pasó de <b>${f1(p0)}</b> a <b>${f1(p1)}</b>: ` + (p1 < p0 - 0.3 ? 'el sitio subió en Google (en esta gráfica, más arriba es mejor).' : p1 > p0 + 0.3 ? 'el sitio bajó en Google. Puede pasar cuando empieza a aparecer en búsquedas nuevas en las que aún está lejos del primer lugar.' : 'se mantiene estable.')) }
+  lectura('l-evo', ps);
+}
+
+// ── Canales ──────────────────────────────────────────────────────────────────
+function aggCanales() {
+  const C = {}, tot = { ses: 0, int: 0, lead: 0, vis: 0, ins: 0 };
+  (T.GA4_CANALES || []).forEach(f => { if (!inR(f[0])) return;
+    const c = f[1], k = (f[2] || '(sin dato)') + ' / ' + (f[3] || '(sin dato)');
+    const x = C[c] || (C[c] = { ses: 0, int: 0, lead: 0, vis: 0, ins: 0, sub: {} });
+    const s = x.sub[k] || (x.sub[k] = { ses: 0, int: 0, lead: 0, vis: 0, ins: 0 });
+    [[5, 'ses'], [6, 'int'], [8, 'lead'], [9, 'vis'], [10, 'ins']].forEach(([i, n]) => { const v = num(f[i]); x[n] += v; s[n] += v; tot[n] += v });
+  });
+  return { C, tot };
+}
+function renderCanales() {
+  const { C, tot } = aggCanales();
+  const ks = Object.keys(C).sort((a, b) => C[b].ses - C[a].ses), kl = Object.keys(C).sort((a, b) => C[b].lead - C[a].lead);
+  barras('h-can-ses', topOtros(ks, k => C[k].ses, 7, canal).map(x => ({ ...x, tip: x.k ? `${fP(C[x.k].ses, tot.ses)} del total · ${fN(C[x.k].lead)} leads` : '' })), ADC.c.sumi);
+  barras('h-can-lead', topOtros(kl.filter(k => C[k].lead), k => C[k].lead, 7, canal).map(x => ({ ...x, tip: x.k ? `${fP(C[x.k].lead, tot.lead)} del total · ${tasa(C[x.k].lead, C[x.k].ses)} por cada 100 sesiones` : '' })), ADC.c.meta);
+  const fila = (nm, x, cls, ex) => `<tr class="${cls}"${ex || ''}><td>${nm}</td><td>${fN(x.ses)}</td><td>${fP(x.ses, tot.ses)}</td><td>${fP(x.int, x.ses)}</td><td><b>${fN(x.lead)}</b></td><td>${fP(x.lead, tot.lead)}</td><td>${tasa(x.lead, x.ses)}</td><td>${fN(x.ins)}</td><td>${fN(x.vis)}</td></tr>`;
+  let h = '<thead><tr><th>Canal</th><th>Sesiones</th><th>% sesiones</th><th>% con interacción</th><th>Leads</th><th>% leads</th><th>Leads por 100 sesiones</th><th>Clics a inscripción</th><th>Visitas solicitadas</th></tr></thead><tbody>';
+  ks.forEach(c => { const ab = UI.abiertos.has(c);
+    h += fila(`<span class="arr">${ab ? '▾' : '▸'}</span><b>${esc(canal(c))}</b>`, C[c], 'fu', ` data-c="${esc(c)}"`);
+    if (ab) Object.keys(C[c].sub).sort((a, b) => C[c].sub[b].ses - C[c].sub[a].ses).slice(0, 30).forEach(k => h += fila(esc(k), C[c].sub[k], 'sub')) });
+  h += fila('Total', tot, 'tot') + '</tbody>';
+  const t = document.getElementById('t-can'); t.innerHTML = h;
+  t.querySelectorAll('tr.fu').forEach(tr => tr.onclick = () => { const c = tr.dataset.c; UI.abiertos.has(c) ? UI.abiertos.delete(c) : UI.abiertos.add(c); renderCanales() });
+  if (!tot.ses) return lectura('l-can', ['Sin visitas en el rango elegido.']);
+  const ps = [], top = ks[0], topL = kl[0];
+  const expl = { Direct: ' (visitas que llegan escribiendo la dirección, desde un favorito o desde enlaces que GA4 no puede rastrear)', Unassigned: ' (visitas con una marca de campaña que GA4 no reconoce)' };
+  ps.push(`<b>${canal(top)}</b>${expl[top] || ''} es el canal que más visitas trae (${fP(C[top].ses, tot.ses)} de las sesiones)` + (topL !== top && C[topL].lead ? `, pero de donde más leads salen es <b>${canal(topL)}</b> (${fP(C[topL].lead, tot.lead)} de los leads).` : ` y también el que más leads deja (${fP(C[top].lead, tot.lead)}).`));
+  const grandes = ks.filter(k => C[k].ses >= Math.max(200, tot.ses * 0.03) && SIN_ATRIB.indexOf(k) < 0);
+  if (grandes.length >= 2) { const r = k => C[k].lead / C[k].ses, mej = grandes.reduce((m, k) => r(k) > r(m) ? k : m), peo = grandes.reduce((m, k) => r(k) < r(m) ? k : m);
+    ps.push(`Entre los canales con volumen, el que mejor convierte es <b>${canal(mej)}</b>: ${tasa(C[mej].lead, C[mej].ses)} leads por cada 100 sesiones, frente a ${tasa(tot.lead, tot.ses)} del sitio completo.` + (peo !== mej ? ` El que menos convierte es <b>${canal(peo)}</b> (${tasa(C[peo].lead, C[peo].ses)} por cada 100): trae visitas, pero pocas terminan en formulario.` : '')) }
+  const sa = SIN_ATRIB.reduce((s, c) => s + (C[c] ? C[c].lead : 0), 0);
+  if (tot.lead) ps.push(`<b>${fP(sa, tot.lead)} de los leads</b> (${fN(sa)} de ${fN(tot.lead)}) llega como Directo o Sin asignar: GA4 no puede decir de qué campaña vienen. Esa parte baja marcando todos los enlaces al sitio con el generador UTM institucional.`);
+  lectura('l-can', ps);
+}
+
+function renderCampanas() {
+  const q = document.getElementById('q-camp').value.trim().toLowerCase(), M = {}, N = {};
+  (T.GA4_CANALES || []).forEach(f => { if (!inR(f[0])) return; const cp = f[4];
+    if (!cp || /^\(.*\)$/.test(cp)) return;
+    const k = cp + '\u0001' + f[2] + ' / ' + f[3];
+    const x = M[k] || (M[k] = { cp, fm: f[2] + ' / ' + f[3], canal: canal(f[1]), ses: 0, lead: 0, ins: 0 });
+    const y = N[cp] || (N[cp] = { ses: 0, lead: 0 });
+    x.ses += num(f[5]); x.lead += num(f[8]); x.ins += num(f[10]); y.ses += num(f[5]); y.lead += num(f[8]) });
+  const all = Object.values(M).sort((a, b) => b.ses - a.ses); let rows = all;
+  if (q) rows = rows.filter(x => (x.cp + ' ' + x.fm).toLowerCase().indexOf(q) >= 0);
+  document.getElementById('t-camp').innerHTML = '<thead><tr><th>Campaña</th><th>Canal</th><th>Sesiones</th><th>Leads</th><th>Leads por 100 sesiones</th><th>Clics a inscripción</th></tr></thead><tbody>' +
+    (rows.slice(0, 200).map(x => `<tr><td><b>${esc(x.cp)}</b><small>${esc(x.fm)}</small></td><td>${esc(x.canal)}</td><td>${fN(x.ses)}</td><td><b>${fN(x.lead)}</b></td><td>${tasa(x.lead, x.ses)}</td><td>${fN(x.ins)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Sin campañas con UTM en el rango.</td></tr>') + '</tbody>';
+  const ns = Object.keys(N), porL = ns.filter(k => N[k].lead).sort((a, b) => N[b].lead - N[a].lead), porS = ns.slice().sort((a, b) => N[b].ses - N[a].ses);
+  barras('h-camp-lead', porL.slice(0, 10).map(k => ({ nm: k, v: N[k].lead, tip: `${fN(N[k].ses)} sesiones · ${tasa(N[k].lead, N[k].ses)} por cada 100` })), ADC.c.meta, { corte: 34 });
+  barras('h-camp-ses', porS.slice(0, 10).map(k => ({ nm: k, v: N[k].ses, tip: `${fN(N[k].lead)} leads` })), ADC.c.sumi, { corte: 34 });
+  document.getElementById('s-camp').textContent = `Ver las ${fN(all.length)} combinaciones de campaña, fuente y medio en tabla (con buscador)`;
+  if (!ns.length) return lectura('l-camp', ['Sin campañas con UTM en el rango.']);
+  const { tot } = aggCanales(), cs = ns.reduce((s, k) => s + N[k].ses, 0), cl = ns.reduce((s, k) => s + N[k].lead, 0);
+  const ps = [`<b>${fN(ns.length)} campañas</b> con UTM trajeron ${fN(cs)} sesiones (${fP(cs, tot.ses)} del sitio) y ${fN(cl)} leads (${fP(cl, tot.lead)} del total).`];
+  if (porL.length) { const k = porL[0]; ps.push(`La que más leads deja es <b>${esc(k)}</b>: ${fN(N[k].lead)} leads, ${tasa(N[k].lead, N[k].ses)} por cada 100 sesiones.`) }
+  const cero = porS.filter(k => !N[k].lead && N[k].ses >= Math.max(100, cs * 0.02)).slice(0, 2);
+  if (cero.length) ps.push(`Con muchas visitas y ningún lead: ${cero.map(k => `<b>${esc(k)}</b> (${fN(N[k].ses)} sesiones)`).join(' y ')}. Conviene revisar a qué página llevan y si esa página tiene formulario; si es una campaña de evento o de marca, es esperable.`);
+  lectura('l-camp', ps);
+}
+
+function renderIA() {
+  const { C, tot } = aggCanales(), ia = Object.keys(C).filter(esIA).map(c => C[c]);
+  const S = {}; let ses = 0, lead = 0;
+  ia.forEach(x => Object.keys(x.sub).forEach(k => { const f = k.split(' / ')[0], s = S[f] || (S[f] = { ses: 0, lead: 0, ins: 0 }); s.ses += x.sub[k].ses; s.lead += x.sub[k].lead; s.ins += x.sub[k].ins; ses += x.sub[k].ses; lead += x.sub[k].lead }));
+  const ks = Object.keys(S).sort((a, b) => S[b].ses - S[a].ses);
+  barras('h-ia-ses', ks.slice(0, 8).map(k => ({ nm: k, v: S[k].ses, tip: `${fP(S[k].ses, ses)} de la IA` })), ADC.c.chatgpt);
+  barras('h-ia-lead', ks.filter(k => S[k].lead).sort((a, b) => S[b].lead - S[a].lead).slice(0, 8).map(k => ({ nm: k, v: S[k].lead, tip: `${tasa(S[k].lead, S[k].ses)} por cada 100 sesiones` })), ADC.c.meta);
+  document.getElementById('t-ia').innerHTML = '<thead><tr><th>Asistente (fuente)</th><th>Sesiones</th><th>Leads</th><th>Leads por 100 sesiones</th><th>Clics a inscripción</th></tr></thead><tbody>' +
+    (ks.map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(S[k].ses)}</td><td><b>${fN(S[k].lead)}</b></td><td>${tasa(S[k].lead, S[k].ses)}</td><td>${fN(S[k].ins)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Sin datos.</td></tr>') + '</tbody>';
+  if (!ses) return lectura('l-ia', ['Sin visitas desde asistentes de IA en el rango.']);
+  const r = lead / ses, rs = tot.ses ? tot.lead / tot.ses : 0;
+  lectura('l-ia', [`Son personas que le preguntaron a un asistente como ChatGPT y siguieron el enlace al sitio. Trajeron <b>${fN(ses)} sesiones</b> (${fP(ses, tot.ses)} del total) y <b>${fN(lead)} leads</b> (${fP(lead, tot.lead)}).`,
+    rs ? `Convierten ${r > rs * 1.2 ? 'mucho mejor que el promedio' : r < rs * 0.8 ? 'por debajo del promedio' : 'parecido al promedio'}: <b>${tasa(lead, ses)}</b> leads por cada 100 sesiones, frente a ${tasa(tot.lead, tot.ses)} del sitio completo.` + (r > rs * 1.2 ? ' Es poco volumen, pero llega gente que ya viene decidida.' : '') : '',
+    ks.length ? `<b>${esc(ks[0])}</b> trae ${fP(S[ks[0]].ses, ses)} de estas visitas.` : '']);
+}
+
+// ── Palabras clave y oportunidades ───────────────────────────────────────────
+function aggConsultas() {
+  const M = {}, s1 = lunes(D1);
+  (T.GSC_CONSULTAS || []).forEach(f => { if (f[0] < s1 || f[0] > D2) return;
+    const x = M[f[1]] || (M[f[1]] = { q: f[1], clic: 0, imp: 0, pp: 0 }); const im = num(f[3]);
+    x.clic += num(f[2]); x.imp += im; x.pp += num(f[5]) * im });
+  return Object.values(M);
+}
+function paginaTop() {
+  const P = {};
+  (T.GSC_CONSULTA_PAGINA || []).forEach(f => { const im = num(f[3]); if (!P[f[0]] || im > P[f[0]].im) P[f[0]] = { r: ruta(f[1]), im } });
+  return P;
+}
+const posCls = p => p === null ? '' : p <= 3 ? 't-pos' : p <= 10 ? 't-mid' : 't-neg';
+function renderConsultas() {
+  const q = document.getElementById('q-con').value.trim().toLowerCase();
+  const todas = aggConsultas(); let rows = todas;
+  if (UI.marca === 'marca') rows = rows.filter(x => esMarca(x.q)); else if (UI.marca === 'gen') rows = rows.filter(x => !esMarca(x.q));
+  if (q) rows = rows.filter(x => x.q.toLowerCase().indexOf(q) >= 0);
+  const o = UI.ord;
+  rows.sort((a, b) => o === 'imp' ? b.imp - a.imp : o === 'pos' ? (pos(a.pp, a.imp) || 999) - (pos(b.pp, b.imp) || 999) : (b.clic - a.clic) || (b.imp - a.imp));
+  const P = paginaTop();
+  document.getElementById('t-con').innerHTML = '<thead><tr><th>Búsqueda</th><th>Clics</th><th>Impresiones</th><th>CTR</th><th>Posición media</th></tr></thead><tbody>' +
+    (rows.slice(0, 200).map(x => { const p = pos(x.pp, x.imp); return `<tr><td><b>${esc(x.q)}</b>${P[x.q] ? `<small>${esc(nombre(P[x.q].r))} · ${esc(P[x.q].r)}</small>` : ''}</td><td><b>${fN(x.clic)}</b></td><td>${fN(x.imp)}</td><td>${fP(x.clic, x.imp)}</td><td class="${posCls(p)}">${f1(p)}</td></tr>` }).join('') || '<tr><td colspan="5" class="muted">Sin búsquedas para este filtro.</td></tr>') + '</tbody>';
+  segBtns('g-marca', [['todas', 'Todas'], ['gen', 'Genéricas'], ['marca', 'De marca']], UI.marca, v => { UI.marca = v; renderConsultas() });
+  segBtns('g-ord', [['clics', 'Más clics'], ['imp', 'Más impresiones'], ['pos', 'Mejor posición']], UI.ord, v => { UI.ord = v; renderConsultas() });
+  // Gráficas y lectura (no dependen del buscador de la tabla)
+  const mar = todas.filter(x => esMarca(x.q)), gen = todas.filter(x => !esMarca(x.q));
+  const cm = mar.reduce((s, x) => s + x.clic, 0), cg = gen.reduce((s, x) => s + x.clic, 0), ct = cm + cg;
+  barras('h-con-marca', ct ? [{ nm: 'De marca', v: cm, tip: fP(cm, ct) }, { nm: 'Genéricas', v: cg, tip: fP(cg, ct) }] : [], ADC.c.google);
+  const B = [['Top 3 (1 a 3)', 0, 3.5], ['1.ª página (4 a 10)', 3.5, 10.5], ['2.ª página (11 a 20)', 10.5, 20.5], ['Más abajo (21 o más)', 20.5, 1e9]];
+  const cnt = B.map(([nm, a, b]) => { const xs = gen.filter(x => { const p = pos(x.pp, x.imp); return p !== null && p >= a && p < b }); return { nm, v: xs.length, tip: `${fN(xs.reduce((s, x) => s + x.clic, 0))} clics` } });
+  barras('h-con-pos', gen.length ? cnt : [], ADC.c.google);
+  const tg = gen.slice().sort((a, b) => (b.clic - a.clic) || (b.imp - a.imp)).slice(0, 10);
+  barras('h-con-top', tg.filter(x => x.clic).map(x => ({ nm: x.q, v: x.clic, tip: `posición ${f1(pos(x.pp, x.imp))} · ${fN(x.imp)} impresiones` })), ADC.c.google, { corte: 32 });
+  if (!todas.length) return lectura('l-con', ['Sin búsquedas en el rango.']);
+  const ps = [`De los ${fN(ct)} clics de búsquedas que Google deja ver, <b>${fP(cm, ct)}</b> vienen de búsquedas con el nombre de la universidad: gente que ya nos conoce y nos busca directo. El <b>${fP(cg, ct)}</b> llega por búsquedas genéricas` + (tg[0] && tg[0].clic ? ` como «${esc(tg[0].q)}»` : '') + ': esas son las que traen gente nueva y donde el trabajo de SEO hace la diferencia.'];
+  ps.push(`De las ${fN(gen.length)} búsquedas genéricas en las que aparecimos, <b>${fN(cnt[0].v)}</b> ya están en el top 3, <b>${fN(cnt[1].v)}</b> en el resto de la primera página y <b>${fN(cnt[2].v)}</b> en la segunda. Las de la primera y segunda página son las más fáciles de subir (ver Oportunidades).`);
+  ps.push('Google oculta las búsquedas muy poco frecuentes por privacidad; por eso estos clics suman menos que el total del resumen.');
+  lectura('l-con', ps);
+}
+function segBtns(id, ops, act, fn) {
+  const el = document.getElementById(id);
+  el.innerHTML = ops.map(([v, l]) => `<button class="qbtn${v === act ? ' on' : ''}" data-v="${v}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.v));
+}
+function aggPaginasGSC() {
+  const M = {};
+  (T.GSC_PAGINAS || []).forEach(f => { if (!inR(f[0])) return; const r = ruta(f[1]); const x = M[r] || (M[r] = { clic: 0, imp: 0, pp: 0 }); const im = num(f[3]); x.clic += num(f[2]); x.imp += im; x.pp += num(f[5]) * im });
+  return M;
+}
+function renderOportunidades() {
+  const P = paginaTop();
+  const all = aggConsultas().filter(x => { const p = pos(x.pp, x.imp); return !esMarca(x.q) && x.imp >= 30 && p >= 4 && p <= 20 }).sort((a, b) => b.imp - a.imp), rows = all.slice(0, 10);
+  document.getElementById('c-opo').textContent = all.length ? `${Math.min(10, all.length)} de ${fN(all.length)}` : '';
+  document.getElementById('t-opo').innerHTML = '<thead><tr><th>Búsqueda · página que más aparece</th><th>Impresiones</th><th>Clics</th><th>Posición</th></tr></thead><tbody>' +
+    (rows.map(x => `<tr><td><b>${esc(x.q)}</b>${P[x.q] ? `<small>${esc(nombre(P[x.q].r))}</small>` : ''}</td><td>${fN(x.imp)}</td><td>${fN(x.clic)}</td><td class="${posCls(pos(x.pp, x.imp))}">${f1(pos(x.pp, x.imp))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ninguna búsqueda cumple la condición en el rango.</td></tr>') + '</tbody>';
+  const G = aggPaginasGSC();
+  const pa = Object.keys(G).filter(r => G[r].imp >= 200 && G[r].clic / G[r].imp < 0.02).sort((a, b) => G[b].imp - G[a].imp), pg = pa.slice(0, 10);
+  document.getElementById('c-ctr').textContent = pa.length ? `${Math.min(10, pa.length)} de ${fN(pa.length)}` : '';
+  document.getElementById('t-ctr').innerHTML = '<thead><tr><th>Página</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>Posición</th></tr></thead><tbody>' +
+    (pg.map(r => `<tr><td><b>${esc(nombre(r))}</b><small>${esc(r)}</small></td><td>${fN(G[r].imp)}</td><td>${fN(G[r].clic)}</td><td class="t-neg">${fP(G[r].clic, G[r].imp)}</td><td class="${posCls(pos(G[r].pp, G[r].imp))}">${f1(pos(G[r].pp, G[r].imp))}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ninguna página cumple la condición en el rango.</td></tr>') + '</tbody>';
+  const ps = [];
+  if (all.length) { const im = all.reduce((s, x) => s + x.imp, 0), cl = all.reduce((s, x) => s + x.clic, 0), x = all[0];
+    ps.push(`<b>${fN(all.length)} búsquedas genéricas</b> ya aparecen entre la posición 4 y la 20: suman ${fN(im)} impresiones pero solo ${fN(cl)} clics (${fP(cl, im)}). Subirlas al top 3, donde se concentra la mayoría de los clics, es la mejora más directa. La de más volumen es <b>«${esc(x.q)}»</b> (posición ${f1(pos(x.pp, x.imp))}, ${fN(x.imp)} impresiones)` + (P[x.q] ? `, con la página ${esc(nombre(P[x.q].r))}.` : '.')) }
+  else ps.push('Ninguna búsqueda genérica está hoy entre la posición 4 y la 20 con volumen suficiente en el rango.');
+  if (pa.length) { const r = pa[0]; ps.push(`<b>${fN(pa.length)} ${pa.length === 1 ? 'página se muestra' : 'páginas se muestran'}</b> mucho en Google pero casi nadie hace clic (menos de 2 de cada 100). La más vista es <b>${esc(nombre(r))}</b>: ${fN(G[r].imp)} impresiones y CTR de ${fP(G[r].clic, G[r].imp)}. Ahí suele ayudar reescribir el título y la descripción que muestra Google.`) }
+  lectura('l-opo', ps);
+}
+
+// ── Páginas y programas ──────────────────────────────────────────────────────
+function aggEntradas() {
+  const M = {};
+  (T.GA4_ENTRADAS || []).forEach(f => { if (!inR(f[0])) return; const r = ruta(f[1]); const x = M[r] || (M[r] = { ses: 0, lead: 0, ins: 0 }); x.ses += num(f[3]); x.lead += num(f[5]); x.ins += num(f[6]) });
+  return M;
+}
+function renderPaginas() {
+  const q = document.getElementById('q-pag').value.trim().toLowerCase();
+  const G = aggPaginasGSC(), E = aggEntradas();
+  let rs = [...new Set(Object.keys(G).concat(Object.keys(E)))].filter(r => r && r !== '(not set)');
+  if (q) rs = rs.filter(r => (r + ' ' + nombre(r)).toLowerCase().indexOf(q) >= 0);
+  const g = r => G[r] || { clic: 0, imp: 0, pp: 0 }, e = r => E[r] || { ses: 0, lead: 0, ins: 0 };
+  rs.sort((a, b) => (g(b).clic - g(a).clic) || (e(b).ses - e(a).ses));
+  document.getElementById('t-pag').innerHTML = '<thead><tr><th>Página</th><th>Clics Google</th><th>Impresiones</th><th>CTR</th><th>Posición</th><th>Sesiones de entrada</th><th>Leads</th><th>Leads por 100 sesiones</th></tr></thead><tbody>' +
+    rs.slice(0, 200).map(r => { const a = g(r), b = e(r), p = pos(a.pp, a.imp); return `<tr><td><b>${esc(nombre(r))}</b><small>${esc(r)}</small></td><td><b>${fN(a.clic)}</b></td><td>${fN(a.imp)}</td><td>${fP(a.clic, a.imp)}</td><td class="${posCls(p)}">${f1(p)}</td><td>${fN(b.ses)}</td><td><b>${fN(b.lead)}</b></td><td>${tasa(b.lead, b.ses)}</td></tr>` }).join('') + '</tbody>';
+  const pc = Object.keys(G).sort((a, b) => G[b].clic - G[a].clic), pl = Object.keys(E).filter(r => E[r].lead && r !== '(not set)').sort((a, b) => E[b].lead - E[a].lead);
+  barras('h-pag-clic', pc.slice(0, 10).filter(r => G[r].clic).map(r => ({ nm: nombre(r), v: G[r].clic, tip: `${r} · posición ${f1(pos(G[r].pp, G[r].imp))}` })), ADC.c.google, { corte: 34 });
+  barras('h-pag-lead', pl.slice(0, 10).map(r => ({ nm: nombre(r), v: E[r].lead, tip: `${r} · ${fN(E[r].ses)} sesiones · ${tasa(E[r].lead, E[r].ses)} por cada 100` })), ADC.c.meta, { corte: 34 });
+  const tc = pc.reduce((s, r) => s + G[r].clic, 0), t10 = pc.slice(0, 10).reduce((s, r) => s + G[r].clic, 0);
+  const ts = Object.keys(E).reduce((s, r) => s + E[r].ses, 0), tl = Object.keys(E).reduce((s, r) => s + E[r].lead, 0);
+  const ps = [];
+  if (tc) ps.push(`Las 10 páginas con más clics concentran <b>${fP(t10, tc)}</b> de los clics desde Google; <b>${esc(nombre(pc[0]))}</b> sola tiene ${fP(G[pc[0]].clic, tc)}.`);
+  if (ts) { const port = E['/'] || { ses: 0, lead: 0 };
+    ps.push(`La portada es la puerta de entrada de ${fP(port.ses, ts)} de las sesiones y de ${fP(port.lead, tl)} de los leads. El resto entra directo a una página interna (por ejemplo, la ficha de un programa que encontró en Google o en un anuncio).`);
+    const conv = Object.keys(E).filter(r => E[r].ses >= 100 && r !== '/' && r !== '(not set)' && !/gracias|thank/i.test(r)).sort((a, b) => E[b].lead / E[b].ses - E[a].lead / E[a].ses);
+    if (conv.length) ps.push(`Entre las páginas con 100 sesiones o más, la que mejor convierte es <b>${esc(nombre(conv[0]))}</b>: ${tasa(E[conv[0]].lead, E[conv[0]].ses)} leads por cada 100 sesiones que empiezan ahí (el sitio completo va en ${tasa(tl, ts)}).`) }
+  lectura('l-pag', ps.length ? ps : ['Sin datos en el rango.']);
+}
+function renderProgramas() {
+  const G = aggPaginasGSC(), E = aggEntradas(), L = {}, I = {};
+  (T.GA4_CONVERSIONES || []).forEach(f => { if (!inR(f[0])) return; const v = num(f[7]);
+    const r = ruta(f[2]); if (f[1] === 'ucc_lead_enviado') L[r] = (L[r] || 0) + v; else if (f[1] === 'ucc_inscripcion_clic') I[r] = (I[r] || 0) + v });
+  const rs = [...new Set([].concat(Object.keys(G), Object.keys(E), Object.keys(L), Object.keys(I)))].filter(nivelDe);
+  const N = {}; NIVELES.forEach(n => N[n] = { rs: [], lead: 0, ins: 0, ses: 0, clic: 0, imp: 0, pp: 0 });
+  const X = rs.map(r => { const g = G[r] || { clic: 0, imp: 0, pp: 0 }; return { r, n: nivelDe(r), lead: L[r] || 0, ins: I[r] || 0, ses: (E[r] || { ses: 0 }).ses, clic: g.clic, imp: g.imp, pp: g.pp } });
+  X.forEach(x => { const n = N[x.n]; n.rs.push(x.r); n.lead += x.lead; n.ins += x.ins; n.ses += x.ses; n.clic += x.clic; n.imp += x.imp; n.pp += x.pp });
+  const fila = (nm, x, cls, ex) => `<tr class="${cls}"${ex || ''}><td>${nm}</td><td><b>${fN(x.lead)}</b></td><td>${fN(x.ins)}</td><td>${fN(x.ses)}</td><td>${fN(x.clic)}</td><td>${fN(x.imp)}</td><td class="${posCls(pos(x.pp, x.imp))}">${f1(pos(x.pp, x.imp))}</td></tr>`;
+  let h = '<thead><tr><th>Nivel · programa</th><th>Leads en la ficha</th><th>Clics a inscripción</th><th>Sesiones de entrada</th><th>Clics Google</th><th>Impresiones</th><th>Posición</th></tr></thead><tbody>';
+  const nv = NIVELES.filter(n => N[n].rs.length);
+  nv.forEach(n => { const ab = UI.progAb.has(n);
+    h += fila(`<span class="arr">${ab ? '▾' : '▸'}</span><b>${n}</b> <span class="muted">· ${N[n].rs.length} programas</span>`, N[n], 'fu', ` data-n="${n}"`);
+    if (ab) X.filter(x => x.n === n).sort((a, b) => (b.lead - a.lead) || (b.clic - a.clic)).forEach(x => h += fila(`${esc(nombre(x.r))}<small>${esc(x.r)}</small>`, x, 'sub')) });
+  const t = document.getElementById('t-prog'); t.innerHTML = h + '</tbody>';
+  t.querySelectorAll('tr.fu').forEach(tr => tr.onclick = () => { const n = tr.dataset.n; UI.progAb.has(n) ? UI.progAb.delete(n) : UI.progAb.add(n); renderProgramas() });
+  const tl = X.reduce((s, x) => s + x.lead, 0), top = X.filter(x => x.lead).sort((a, b) => (b.lead - a.lead) || (b.ses - a.ses));
+  const nvL = nv.slice().sort((a, b) => N[b].lead - N[a].lead);
+  barras('h-prog-niv', nvL.map(n => ({ nm: n, v: N[n].lead, tip: `${N[n].rs.length} programas · ${fP(N[n].lead, tl)} de los leads en fichas` })), ADC.c.prog);
+  barras('h-prog-top', top.slice(0, 10).map(x => ({ nm: nombre(x.r), v: x.lead, tip: `${x.n} · ${fN(x.ses)} sesiones de entrada` })), ADC.c.prog, { corte: 34 });
+  if (!X.length) return lectura('l-prog', ['Sin visitas a fichas de programa en el rango.']);
+  const ps = [];
+  if (tl) ps.push(`Desde las fichas de programa se enviaron <b>${fN(tl)} leads</b>. <b>${nvL[0]}</b> concentra ${fP(N[nvL[0]].lead, tl)}. El programa con más leads es <b>${esc(nombre(top[0].r))}</b> (${fN(top[0].lead)}).`);
+  const sinL = X.filter(x => !x.lead && x.ses >= 30).sort((a, b) => b.ses - a.ses);
+  if (sinL.length) ps.push(`${fN(sinL.length)} ${sinL.length === 1 ? 'ficha tuvo' : 'fichas tuvieron'} visitas (30 sesiones o más) y ningún lead en el rango; por ejemplo <b>${esc(nombre(sinL[0].r))}</b>, con ${fN(sinL[0].ses)} sesiones. Vale la pena revisar si el formulario se ve bien y si la información responde lo que la gente busca.`);
+  ps.push('Aquí solo cuentan los formularios enviados desde la ficha; los de la portada o de las páginas de nivel no tienen un programa asignado.');
+  lectura('l-prog', ps);
+}
+
+// ── Formularios, salidas y eventos ───────────────────────────────────────────
+function renderFormularios() {
+  const F = {}, EV = {}; let vis = 0;
+  (T.GA4_CONVERSIONES || []).forEach(f => { if (!inR(f[0])) return; const v = num(f[7]);
+    if (f[1] === 'ucc_lead_enviado') { const k = FORM[f[4]] || (f[4] && f[4] !== '(not set)' ? f[4] : 'Sin formulario registrado'); F[k] = (F[k] || 0) + v }
+    else if (f[1] === 'ucc_evento_formulario') { const k = f[6] && f[6] !== '(not set)' ? f[6] : '(sin evento)'; EV[k] = (EV[k] || 0) + v }
+    else if (f[1] === 'ucc_visita_solicitada') vis += v });
+  const S = {};
+  (T.GA4_SALIDAS || []).forEach(f => { if (!inR(f[0])) return; const u = String(f[2] || '');
+    let k = /portalpaw3/i.test(u) ? 'Preinscripción (PAW)' : /zohopublic/i.test(u) ? 'Formularios de eventos (Zoho)' : '';
+    if (!k) { const m = u.match(/^https?:\/\/([^/]+)/i); k = m ? m[1].replace(/^www\./, '') : '(sin dato)' }
+    S[k] = (S[k] || 0) + num(f[3]) });
+  const tf = Object.values(F).reduce((s, v) => s + v, 0), ts = Object.values(S).reduce((s, v) => s + v, 0), te = Object.values(EV).reduce((s, v) => s + v, 0);
+  const kf = Object.keys(F).sort((a, b) => F[b] - F[a]), ks = Object.keys(S).sort((a, b) => S[b] - S[a]), ke = Object.keys(EV).sort((a, b) => EV[b] - EV[a]);
+  barras('h-form', kf.map(k => ({ nm: k, v: F[k], tip: fP(F[k], tf) })), ADC.c.meta, { corte: 34 });
+  barras('h-sal', topOtros(ks, k => S[k], 8, k => k).map(x => ({ ...x, tip: fP(x.v, ts) })), ADC.c.sumi, { corte: 34 });
+  barras('h-ev', topOtros(ke, k => EV[k], 10, k => nombre('/eventos/' + k + '/')).map(x => ({ ...x, tip: x.k || '' })), ADC.c.tiktok, { corte: 60 });
+  const ps = [];
+  if (tf) ps.push(`<b>${fP(F[kf[0]], tf)} de los leads</b> se envían desde «${esc(kf[0])}»` + (kf[1] ? `, seguido de «${esc(kf[1])}» (${fP(F[kf[1]], tf)}).` : '.'));
+  if (ts) { const paw = S['Preinscripción (PAW)'] || 0; ps.push(`De los ${fN(ts)} clics hacia otros sitios, <b>${fP(paw, ts)}</b> van a la preinscripción en PAW: es la señal más fuerte de intención de inscribirse que medimos en el sitio.`) }
+  if (te) ps.push(`Se abrieron ${fN(te)} formularios de eventos; el más abierto fue <b>${esc(nombre('/eventos/' + ke[0] + '/'))}</b> (${fN(EV[ke[0]])}). Abrir el formulario no es inscribirse al evento: la inscripción termina en Zoho.`);
+  ps.push(`Visitas al campus solicitadas en el rango: <b>${fN(vis)}</b> (se mide desde el 11 de noviembre).`);
+  lectura('l-form', ps);
+}
+
+// ── Dispositivos y ciudades ──────────────────────────────────────────────────
+function renderDisp() {
+  const D = {}, G = {};
+  (T.GA4_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const k = DISP[f[1]] || f[1]; const x = D[k] || (D[k] = { ses: 0, lead: 0, clic: 0, imp: 0 }); x.ses += num(f[3]); x.lead += num(f[5]) });
+  (T.GSC_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const k = DISP[f[1]] || f[1]; const x = D[k] || (D[k] = { ses: 0, lead: 0, clic: 0, imp: 0 }); x.clic += num(f[2]); x.imp += num(f[3]) });
+  const tot = Object.values(D).reduce((s, x) => s + x.ses, 0);
+  const kd = Object.keys(D).filter(k => D[k].ses).sort((a, b) => D[b].ses - D[a].ses);
+  document.getElementById('t-dev').innerHTML = '<thead><tr><th>Dispositivo</th><th>Sesiones</th><th>%</th><th>Leads</th><th>Leads por 100 sesiones</th><th>Clics Google</th></tr></thead><tbody>' +
+    Object.keys(D).sort((a, b) => D[b].ses - D[a].ses).map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(D[k].ses)}</td><td>${fP(D[k].ses, tot)}</td><td><b>${fN(D[k].lead)}</b></td><td>${tasa(D[k].lead, D[k].ses)}</td><td>${fN(D[k].clic)}</td></tr>`).join('') + '</tbody>';
+  barras('h-dev', kd.map(k => ({ nm: k, v: D[k].ses, tip: `${fP(D[k].ses, tot)} · ${fN(D[k].lead)} leads` })), ADC.c.sumi);
+  barras('h-dev-t', kd.filter(k => D[k].ses >= 50).map(k => ({ nm: k, v: D[k].lead / D[k].ses * 100, tip: `${fN(D[k].lead)} leads de ${fN(D[k].ses)} sesiones` })), ADC.c.meta, { fmt: v => f1(v) });
+  (T.GA4_GEO || []).forEach(f => { if (!inR(f[0])) return; const k = (f[3] && f[3] !== '(not set)' ? f[3] : '(sin ciudad)') + (f[1] && f[1] !== 'Colombia' ? ' · ' + f[1] : ''); const x = G[k] || (G[k] = { ses: 0, lead: 0, col: f[1] === 'Colombia' }); x.ses += num(f[4]); x.lead += num(f[6]) });
+  const tg = Object.values(G).reduce((s, x) => s + x.ses, 0), kg = Object.keys(G).sort((a, b) => G[b].ses - G[a].ses);
+  document.getElementById('t-geo').innerHTML = '<thead><tr><th>Ciudad</th><th>Sesiones</th><th>%</th><th>Leads</th><th>Leads por 100 sesiones</th></tr></thead><tbody>' +
+    kg.slice(0, 20).map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(G[k].ses)}</td><td>${fP(G[k].ses, tg)}</td><td><b>${fN(G[k].lead)}</b></td><td>${tasa(G[k].lead, G[k].ses)}</td></tr>`).join('') + '</tbody>';
+  barras('h-geo', kg.slice(0, 10).map(k => ({ nm: k, v: G[k].ses, tip: `${fP(G[k].ses, tg)} · ${fN(G[k].lead)} leads` })), ADC.c.sumi);
+  if (!tot) return lectura('l-disp', ['Sin datos en el rango.']);
+  const ps = [], cel = D['Celular'], pc = D['Computador'];
+  if (cel && pc && cel.ses && pc.ses) { const rc = cel.lead / cel.ses, rp = pc.lead / pc.ses;
+    ps.push(`El celular trae <b>${fP(cel.ses, tot)} de las visitas</b> y deja ${tasa(cel.lead, cel.ses)} leads por cada 100 sesiones; el computador, ${tasa(pc.lead, pc.ses)}. ` + (rc < rp * 0.85 ? 'En celular se convierte menos: vale la pena revisar que el formulario sea cómodo de llenar en pantalla pequeña.' : rc > rp * 1.15 ? 'En celular se convierte mejor que en computador.' : 'Los dos convierten parecido.')) }
+  else if (kd.length) ps.push(`<b>${esc(kd[0])}</b> trae ${fP(D[kd[0]].ses, tot)} de las visitas.`);
+  if (kg.length) { const fuera = Object.values(G).filter(x => !x.col).reduce((s, x) => s + x.ses, 0);
+    ps.push(`<b>${esc(kg[0])}</b> concentra ${fP(G[kg[0]].ses, tg)} de las sesiones y desde fuera de Colombia llega ${fP(fuera, tg)}. GA4 ubica la ciudad por la conexión a internet, así que es aproximada.`) }
+  lectura('l-disp', ps);
+}
+
+// ── Render general ───────────────────────────────────────────────────────────
+function render() {
+  renderKpis(); renderEvo(); renderCanales(); renderCampanas(); renderIA();
+  renderConsultas(); renderOportunidades(); renderPaginas(); renderProgramas(); renderFormularios(); renderDisp();
+  if (window.ADC && ADC.accesibles) ADC.accesibles();
+}
+
+(async function init() {
+  try {
+    const nombres = Object.keys(HOJAS);
+    const datos = await Promise.all(nombres.map(leer));
+    nombres.forEach((n, i) => T[n] = datos[i]);
+    if (!T.GA4_DIARIO.length && !T.GSC_DIARIO.length) { document.getElementById('ld-msg').textContent = 'No se pudieron leer los datos. Recarga la página en unos minutos.'; return }
+    armarTitulos();
+    const ok = (T.SEO_LOG || []).filter(f => f[1] === 'OK').pop();
+    let txt = '';
+    if (ok) { const v = String(ok[0]); let m;
+      if ((m = v.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/))) txt = `${+m[3]}/${+m[2]} ${m[4].padStart(2, '0')}:${m[5]}`;
+      else if ((m = v.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/))) txt = `${+m[1]}/${+m[2]} ${m[4].padStart(2, '0')}:${m[5]}`;
+      txt = txt ? 'Datos actualizados: ' + txt : '' }
+    document.getElementById('last-upd').textContent = txt; document.getElementById('last-upd-side').textContent = txt;
+    ['q-camp', 'q-con', 'q-pag'].forEach(id => document.getElementById(id).addEventListener('input', () => ({ 'q-camp': renderCampanas, 'q-con': renderConsultas, 'q-pag': renderPaginas })[id]()));
+    // El selector de fechas avisa una vez por cada casilla: se espera a que terminen ambos avisos y se dibuja una sola vez
+    let tFechas = null;
+    ['f-desde', 'f-hasta'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+      clearTimeout(tFechas);
+      tFechas = setTimeout(() => {
+        const rx = /^\d{4}-\d{2}-\d{2}$/, vd = document.getElementById('f-desde').value, vh = document.getElementById('f-hasta').value;
+        D1 = rx.test(vd) ? vd : APERTURA; D2 = rx.test(vh) ? vh : hoy();
+        if (D1 < APERTURA) D1 = APERTURA; if (D2 < D1) D2 = D1;
+        document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.remove('on')); render() }, 80) }));
+    document.querySelectorAll('#quick .qbtn').forEach(b => b.addEventListener('click', () => rango(b.dataset.q)));
+    const q0 = new URLSearchParams(location.search).get('q');
+    rango(['7', '30', 'mes', 'todo'].indexOf(q0) >= 0 ? q0 : 'todo');
+    document.getElementById('loading').style.display = 'none';
+  } catch (e) {
+    document.getElementById('ld-msg').textContent = 'Error al cargar: ' + e.message;
+  }
+})();
+</script>
+<script src="../assets/ui-fechas/ui-fechas.js?v=1"></script>
+<script src="../assets/ui-fechas/ui-fechas-auto-adcom.js?v=1"></script>
+</body>
+</html>
