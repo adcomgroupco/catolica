@@ -202,10 +202,11 @@ details.ver-tabla>summary:hover{color:var(--sumi)}
 <section class="sec sec-line" id="sec-disp">
   <header class="sec-h"><span class="ad-eyebrow">Dispositivos y ciudades</span><h2>Desde qué equipo y desde dónde.</h2></header>
   <div class="charts-2">
-    <div class="card chart-card"><div class="chart-cap"><b>Sesiones por dispositivo</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-dev" data-label="Sesiones por dispositivo"></canvas></div>
+    <div class="card chart-card"><div class="chart-cap"><b id="cap-dev">Sesiones por dispositivo</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-dev" data-label="Sesiones por dispositivo"></canvas></div>
       <div class="chart-cap" style="margin:22px 0 14px"><b>Leads por cada 100 sesiones, por dispositivo</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-dev-t" data-label="Leads por 100 sesiones por dispositivo"></canvas></div></div>
-    <div class="card chart-card"><div class="chart-cap"><b>Las 10 ciudades con más sesiones</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-geo" data-label="Ciudades con más sesiones"></canvas></div></div>
+    <div class="card chart-card"><div class="chart-cap"><b id="cap-geo">Las 10 ciudades con más sesiones</b><span>GA4</span></div><div class="hbar-wrap"><canvas id="h-geo" data-label="Ciudades con más sesiones"></canvas></div></div>
   </div>
+  <p class="g-nota" id="n-disp" style="margin:-6px 0 18px"></p>
   <div class="lectura" id="l-disp"></div>
   <details class="ver-tabla"><summary>Ver las tablas de dispositivos y ciudades</summary><div class="charts-2">
     <div class="card tcard"><div class="card-head"><b>Por dispositivo</b></div><div class="tbl-wrap"><table id="t-dev"></table></div></div>
@@ -304,7 +305,7 @@ function leer(hoja) {
   return new Promise(ok => {
     const u = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(hoja)}&_=${Date.now()}`;
     Papa.parse(u, { download: true, header: false, skipEmptyLines: true,
-      complete: r => { const enc = (r.data[0] || []).map(x => String(x).trim()).join(','); ok(enc === HOJAS[hoja] ? r.data.slice(1) : []) },
+      complete: r => { const enc = (r.data[0] || []).map(x => String(x).trim()).join(','); ok(enc === HOJAS[hoja] || enc.startsWith(HOJAS[hoja] + ',') ? r.data.slice(1) : []) },
       error: () => ok([]) });
   });
 }
@@ -313,7 +314,7 @@ function leer(hoja) {
 let D1 = APERTURA, D2 = hoy();
 const inR = f => f >= D1 && f <= D2;
 const CH = {};
-const UI = { q: 'todo', progNiv: null, gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
+const UI = { q: 'todo', progNiv: null, fDisp: null, fCiu: null, gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
 
 function rango(q) {
   const h = hoy();
@@ -793,22 +794,48 @@ function renderFormularios() {
 
 // ── Dispositivos y ciudades ──────────────────────────────────────────────────
 function renderDisp() {
-  const D = {}, G = {};
-  (T.GA4_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const k = DISP[f[1]] || f[1]; const x = D[k] || (D[k] = { ses: 0, lead: 0, clic: 0, imp: 0 }); x.ses += num(f[3]); x.lead += num(f[5]) });
-  (T.GSC_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const k = DISP[f[1]] || f[1]; const x = D[k] || (D[k] = { ses: 0, lead: 0, clic: 0, imp: 0 }); x.clic += num(f[2]); x.imp += num(f[3]) });
+  // Filtro cruzado: tocar un dispositivo (en cualquiera de sus dos gráficas) o una ciudad recalcula las otras.
+  // Necesita la columna «dispositivo» en GA4_GEO; si no está, las gráficas se muestran sin filtro.
+  const geo = (T.GA4_GEO || []).filter(f => inR(f[0])), cruce = geo.some(f => f[7]);
+  if (!cruce) { UI.fDisp = null; UI.fCiu = null }
+  const fD = UI.fDisp, fC = UI.fCiu, D = {}, G = {};
+  const ciu = f => (f[3] && f[3] !== '(not set)' ? f[3] : '(sin ciudad)') + (f[1] && f[1] !== 'Colombia' ? ' · ' + f[1] : '');
+  const nD = k => D[k] || (D[k] = { ses: 0, lead: 0, clic: null, imp: 0 });
+  if (cruce) geo.forEach(f => { const k = DISP[f[7]] || f[7] || '(sin dato)', c = ciu(f), se = num(f[4]), le = num(f[6]);
+    if (!fC || c === fC) { const x = nD(k); x.ses += se; x.lead += le }
+    if (!fD || k === fD) { const g = G[c] || (G[c] = { ses: 0, lead: 0, col: f[1] === 'Colombia' }); g.ses += se; g.lead += le } });
+  else {
+    (T.GA4_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const x = nD(DISP[f[1]] || f[1]); x.ses += num(f[3]); x.lead += num(f[5]) });
+    geo.forEach(f => { const c = ciu(f), g = G[c] || (G[c] = { ses: 0, lead: 0, col: f[1] === 'Colombia' }); g.ses += num(f[4]); g.lead += num(f[6]) });
+  }
+  // Clics de Google por dispositivo (Search Console no da la ciudad: con una ciudad elegida no se muestran)
+  if (!fC) (T.GSC_DISPOSITIVO || []).forEach(f => { if (!inR(f[0])) return; const x = nD(DISP[f[1]] || f[1]); x.clic = (x.clic || 0) + num(f[2]); x.imp += num(f[3]) });
   const tot = Object.values(D).reduce((s, x) => s + x.ses, 0);
   const kd = Object.keys(D).filter(k => D[k].ses).sort((a, b) => D[b].ses - D[a].ses);
   document.getElementById('t-dev').innerHTML = '<thead><tr><th>Dispositivo</th><th>Sesiones</th><th>%</th><th>Leads</th><th>Leads por 100 sesiones</th><th>Clics Google</th></tr></thead><tbody>' +
-    Object.keys(D).sort((a, b) => D[b].ses - D[a].ses).map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(D[k].ses)}</td><td>${fP(D[k].ses, tot)}</td><td><b>${fN(D[k].lead)}</b></td><td>${tasa(D[k].lead, D[k].ses)}</td><td>${fN(D[k].clic)}</td></tr>`).join('') + '</tbody>';
-  barras('h-dev', kd.map(k => ({ nm: k, v: D[k].ses, tip: `${fP(D[k].ses, tot)} · ${fN(D[k].lead)} leads` })), ADC.c.sumi);
-  barras('h-dev-t', kd.filter(k => D[k].ses >= 50).map(k => ({ nm: k, v: D[k].lead / D[k].ses * 100, tip: `${fN(D[k].lead)} leads de ${fN(D[k].ses)} sesiones` })), ADC.c.meta, { fmt: v => f1(v) });
-  (T.GA4_GEO || []).forEach(f => { if (!inR(f[0])) return; const k = (f[3] && f[3] !== '(not set)' ? f[3] : '(sin ciudad)') + (f[1] && f[1] !== 'Colombia' ? ' · ' + f[1] : ''); const x = G[k] || (G[k] = { ses: 0, lead: 0, col: f[1] === 'Colombia' }); x.ses += num(f[4]); x.lead += num(f[6]) });
-  const tg = Object.values(G).reduce((s, x) => s + x.ses, 0), kg = Object.keys(G).sort((a, b) => G[b].ses - G[a].ses);
+    kd.map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(D[k].ses)}</td><td>${fP(D[k].ses, tot)}</td><td><b>${fN(D[k].lead)}</b></td><td>${tasa(D[k].lead, D[k].ses)}</td><td>${D[k].clic === null ? '—' : fN(D[k].clic)}</td></tr>`).join('') + '</tbody>';
+  const tenue = c => /^#[0-9a-f]{6}$/i.test(String(c).trim()) ? String(c).trim() + '40' : ADC.c.piedra;
+  const pinta = (ks, sel, c) => sel ? ks.map(k => k === sel ? c : tenue(c)) : null;
+  const togD = k => { if (!cruce) return; UI.fDisp = UI.fDisp === k ? null : k; renderDisp() };
+  const kdT = kd.filter(k => D[k].ses >= 30);
+  barras('h-dev', kd.map(k => ({ nm: k, v: D[k].ses, tip: `${fP(D[k].ses, tot)} · ${fN(D[k].lead)} leads` })), ADC.c.sumi, cruce ? { colores: pinta(kd, fD, ADC.c.sumi), click: i => togD(kd[i]) } : {});
+  barras('h-dev-t', kdT.map(k => ({ nm: k, v: D[k].lead / D[k].ses * 100, tip: `${fN(D[k].lead)} leads de ${fN(D[k].ses)} sesiones` })), ADC.c.meta, Object.assign({ fmt: v => f1(v) }, cruce ? { colores: pinta(kdT, fD, ADC.c.meta), click: i => togD(kdT[i]) } : {}));
+  const tg = Object.values(G).reduce((s, x) => s + x.ses, 0), kg = Object.keys(G).filter(k => G[k].ses).sort((a, b) => G[b].ses - G[a].ses);
   document.getElementById('t-geo').innerHTML = '<thead><tr><th>Ciudad</th><th>Sesiones</th><th>%</th><th>Leads</th><th>Leads por 100 sesiones</th></tr></thead><tbody>' +
     kg.slice(0, 20).map(k => `<tr><td><b>${esc(k)}</b></td><td>${fN(G[k].ses)}</td><td>${fP(G[k].ses, tg)}</td><td><b>${fN(G[k].lead)}</b></td><td>${tasa(G[k].lead, G[k].ses)}</td></tr>`).join('') + '</tbody>';
-  barras('h-geo', kg.slice(0, 10).map(k => ({ nm: k, v: G[k].ses, tip: `${fP(G[k].ses, tg)} · ${fN(G[k].lead)} leads` })), ADC.c.sumi);
+  const kg10 = kg.slice(0, 10); if (fC && G[fC] && !kg10.includes(fC)) kg10.push(fC);
+  barras('h-geo', kg10.map(k => ({ nm: k, v: G[k].ses, tip: `${fP(G[k].ses, tg)} · ${fN(G[k].lead)} leads · ${tasa(G[k].lead, G[k].ses)} leads por 100 sesiones` })), ADC.c.sumi,
+    cruce ? { colores: pinta(kg10, fC, ADC.c.sumi), click: i => { UI.fCiu = UI.fCiu === kg10[i] ? null : kg10[i]; renderDisp() } } : {});
+  const DL = { 'Celular': 'celular', 'Computador': 'computador', 'Tableta': 'tableta', 'Televisor': 'televisor' };
+  document.getElementById('cap-dev').textContent = fC ? `Sesiones por dispositivo en ${fC}` : 'Sesiones por dispositivo';
+  document.getElementById('cap-geo').textContent = fD ? `Las 10 ciudades con más sesiones en ${DL[fD] || fD}` : 'Las 10 ciudades con más sesiones';
+  const filtros = [fD ? (DL[fD] || fD) : '', fC || ''].filter(Boolean);
+  document.getElementById('n-disp').innerHTML = !cruce ? '' : filtros.length
+    ? `Viendo solo <b>${esc(filtros.join(' · '))}</b>. Toca otra vez la barra marcada para quitar ese filtro. Se pueden combinar un dispositivo y una ciudad.`
+    : 'Toca un dispositivo (en cualquiera de sus dos gráficas) o una ciudad para recalcular las demás; se pueden combinar. Toca otra vez para quitar el filtro.';
   if (!tot) return lectura('l-disp', ['Sin datos en el rango.']);
   const ps = [], cel = D['Celular'], pc = D['Computador'];
+  if (fD || fC) ps.push(`Con el filtro <b>${esc([fD ? (DL[fD] || fD) : '', fC || ''].filter(Boolean).join(' · '))}</b>: ${fN(fD && fC ? (D[fD] || { ses: 0 }).ses : fD ? tg : tot)} sesiones y ${fN(fD && fC ? (D[fD] || { lead: 0 }).lead : fD ? Object.values(G).reduce((s, x) => s + x.lead, 0) : Object.values(D).reduce((s, x) => s + x.lead, 0))} leads.`);
   if (cel && pc && cel.ses && pc.ses) { const rc = cel.lead / cel.ses, rp = pc.lead / pc.ses;
     ps.push(`El celular trae <b>${fP(cel.ses, tot)} de las visitas</b> y deja ${tasa(cel.lead, cel.ses)} leads por cada 100 sesiones; el computador, ${tasa(pc.lead, pc.ses)}. ` + (rc < rp * 0.85 ? 'En celular se convierte menos: vale la pena revisar que el formulario sea cómodo de llenar en pantalla pequeña.' : rc > rp * 1.15 ? 'En celular se convierte mejor que en computador.' : 'Los dos convierten parecido.')) }
   else if (kd.length) ps.push(`<b>${esc(kd[0])}</b> trae ${fP(D[kd[0]].ses, tot)} de las visitas.`);
