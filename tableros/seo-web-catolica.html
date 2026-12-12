@@ -95,7 +95,7 @@ details.ver-tabla>summary:hover{color:var(--sumi)}
   <div class="kpis" id="kpi-gsc"></div>
   <div class="lectura" id="l-res"></div>
   <details class="notas"><summary>Cómo se calcula</summary><div class="foot-note">
-    <b>Sesiones, usuarios nuevos y páginas vistas</b>: GA4, propiedad «Admisiones Universidad Católica de Colombia - GA4», sumando los días del rango. <b>Leads enviados</b>: veces que se envió un formulario de información y el servidor lo aceptó (evento ucc_lead_enviado). Una persona puede enviar más de uno. <b>Clics a inscripción</b>: clics hacia la preinscripción en PAW (ucc_inscripcion_clic); miden la intención, no la preinscripción terminada. <b>Clics, impresiones, CTR y posición</b>: Search Console, solo páginas de admisiones.ucatolica.edu.co; la posición es el promedio ponderado por impresiones (tendencia, no un puesto exacto). Search Console publica sus datos con 2 a 3 días de atraso. La comparación es contra el periodo anterior de la misma duración. Si ese periodo empezaría antes de la apertura (21-oct-2026), se toma desde la apertura y se compara el promedio por día (con menos de 7 días no se compara). Los clics a inscripción se miden desde el 11-nov-2026: antes de esa fecha no se comparan.
+    <b>Sesiones, usuarios nuevos y páginas vistas</b>: GA4, propiedad «Admisiones Universidad Católica de Colombia - GA4», sumando los días del rango. <b>Leads enviados</b>: veces que se envió un formulario de información y el servidor lo aceptó (evento ucc_lead_enviado). Una persona puede enviar más de uno. <b>Clics a inscripción</b>: clics hacia la preinscripción en PAW (ucc_inscripcion_clic); miden la intención, no la preinscripción terminada. <b>Clics, impresiones, CTR y posición</b>: Search Console, solo páginas de admisiones.ucatolica.edu.co; la posición es el promedio ponderado por impresiones (tendencia, no un puesto exacto). Search Console publica sus datos con 2 a 3 días de atraso. La comparación es contra el periodo anterior de la misma duración. Este mes se compara con los mismos días del mes anterior; últimos 7 días, con los 7 días anteriores; últimos 30 días o fechas a mano, con el periodo anterior del mismo largo (se muestran sus fechas). Si ese periodo empieza antes de la apertura (21-oct-2026), solo tiene datos desde ese día. Los clics a inscripción se miden desde el 11-nov-2026: antes de esa fecha no se comparan.
   </div></details>
 </section>
 
@@ -310,7 +310,7 @@ function leer(hoja) {
 let D1 = APERTURA, D2 = hoy();
 const inR = f => f >= D1 && f <= D2;
 const CH = {};
-const UI = { gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
+const UI = { q: 'todo', gran: 'auto', marca: 'todas', ord: 'clics', abiertos: new Set(), progAb: new Set() };
 
 function rango(q) {
   const h = hoy();
@@ -321,7 +321,7 @@ function rango(q) {
   if (D1 < APERTURA) D1 = APERTURA;
   document.getElementById('f-desde').value = D1; document.getElementById('f-hasta').value = D2;
   document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === q));
-  UI.gran = 'auto';
+  UI.q = q; UI.gran = 'auto';
   render();
 }
 
@@ -338,7 +338,7 @@ function sumGSC(d1, d2) {
   (T.GSC_DIARIO || []).forEach(f => { if (f[0] >= d1 && f[0] <= d2) { const im = num(f[2]); o.clic += num(f[1]); o.imp += im; o.pp += num(f[4]) * im; o.dias++ } });
   return o;
 }
-let ETQ_COMP = 'vs. periodo anterior';
+let ETQ_COMP = '';
 function varTxt(a, b, inverso) {
   if (b === null || !b) return '<span class="muted">sin periodo anterior para comparar</span>';
   const d = (a - b) / b, bueno = inverso ? d < 0 : d > 0;
@@ -348,16 +348,24 @@ function kpi(lbl, val, sub) { return `<div class="card"><div class="kpi-label">$
 
 function renderKpis() {
   const n = Math.round((Date.parse(D2) - Date.parse(D1)) / 864e5) + 1;
-  // Periodo anterior de igual largo. Si empezaría antes de la apertura (21-oct), se toma desde la apertura
-  // y se compara por día (los totales del periodo anterior se llevan al mismo número de días). Mínimo 7 días.
-  const p2 = addDays(D1, -1), pIni = addDays(D1, -n), parcial = pIni < APERTURA, p1 = parcial ? APERTURA : pIni;
-  const nb = Math.round((Date.parse(p2) - Date.parse(p1)) / 864e5) + 1, hayPrev = nb >= 7;
+  // Periodo de comparación según el filtro:
+  //  · Este mes → los mismos días del mes anterior (1 al día de hoy).
+  //  · Últimos 7 días → los 7 días anteriores.
+  //  · Últimos 30 días o fechas a mano → el periodo anterior del mismo largo, con sus fechas.
+  // Se comparan totales contra totales. Si el periodo anterior empieza antes de la apertura, solo tiene datos desde el 21-oct (se avisa en la lectura).
+  let p1, p2;
+  if (UI.q === 'mes') {
+    const finAnt = addDays(D1, -1), dd = Math.min(+D2.slice(8), +finAnt.slice(8));
+    p1 = finAnt.slice(0, 8) + '01'; p2 = finAnt.slice(0, 8) + String(dd).padStart(2, '0');
+    ETQ_COMP = `vs. mismos días de ${MESES_L[+p1.slice(5, 7)]} (${fDate(p1)} – ${fDate(p2)})`;
+  } else {
+    p2 = addDays(D1, -1); p1 = addDays(D1, -n);
+    ETQ_COMP = UI.q === '7' ? 'vs. los 7 días anteriores' : `vs. ${fDate(p1)} – ${fDate(p2)}`;
+  }
+  const hayPrev = p2 >= APERTURA;
   const a = sumGA(D1, D2), b = hayPrev ? sumGA(p1, p2) : null;
   const g = sumGSC(D1, D2), gb = hayPrev ? sumGSC(p1, p2) : null;
-  if (parcial && b && b.dias && a.dias) { const f = a.dias / b.dias; ['ses', 'nue', 'pv', 'lead', 'ins', 'vis'].forEach(k => b[k] *= f) }
-  if (parcial && gb && gb.dias && g.dias) { const f = g.dias / gb.dias; ['clic', 'imp', 'pp'].forEach(k => gb[k] *= f) }
   const insDesde = (T.GA4_CONVERSIONES || []).reduce((m, f) => f[1] === 'ucc_inscripcion_clic' && num(f[7]) > 0 && (!m || f[0] < m) ? f[0] : m, '');
-  ETQ_COMP = parcial ? `vs. los ${nb} días anteriores, por día` : 'vs. periodo anterior';
   const tA = a.ses ? a.lead / a.ses * 100 : 0, tB = b && b.ses ? b.lead / b.ses * 100 : null;
   document.getElementById('kpi-ga').innerHTML =
     kpi('Sesiones', fN(a.ses), varTxt(a.ses, b && b.ses)) +
@@ -376,7 +384,7 @@ function renderKpis() {
     kpi('Búsquedas distintas', fN(consultas.size), '<span class="muted">con al menos una impresión</span>');
   const gMax = (T.GSC_DIARIO || []).reduce((m, f) => f[0] > m ? f[0] : m, '');
   document.getElementById('n-res').innerHTML = `Del <b>${fDate(D1)}</b> al <b>${fDate(D2)}</b> (${n} días). Search Console tiene datos hasta el <b>${gMax ? fDate(gMax) : '—'}</b>.`;
-  lecRes(n, a, b, g, gb, parcial && hayPrev ? nb : 0);
+  lecRes(n, a, b, g, gb, p1, p2);
 }
 
 // ── Gráficos día a día (una medida por gráfico, sin doble eje) ──────────────
@@ -472,12 +480,14 @@ const diaSem = k => DIAS[new Date(Date.parse(k)).getUTCDay()];
 const gscMax = () => (T.GSC_DIARIO || []).reduce((m, f) => f[0] > m ? f[0] : m, '');
 const pagTxt = p => p === null ? '' : p <= 3 ? 'entre los tres primeros resultados' : p <= 10 ? 'en la primera página de resultados' : p <= 20 ? 'en la segunda página de resultados' : 'más allá de la segunda página';
 
-function lecRes(n, a, b, g, gb, nb) {
+function lecRes(n, a, b, g, gb, p1, p2) {
   const ps = [`En estos <b>${n} días</b> el sitio recibió <b>${fN(a.ses)} sesiones</b> (unas ${fN(a.dias ? a.ses / a.dias : 0)} por día) y <b>${fN(a.lead)} leads</b>: de cada 100 visitas, <b>${f1(a.ses ? a.lead / a.ses * 100 : 0)}</b> terminan enviando el formulario. Además hubo ${fN(a.ins)} clics hacia la preinscripción en PAW (intención de inscribirse, no inscripción terminada).`];
   if (g.imp) { const p = pos(g.pp, g.imp); ps.push(`En Google el sitio apareció <b>${fN(g.imp)} veces</b> y recibió <b>${fN(g.clic)} clics</b>: de cada 100 personas que lo vieron en los resultados, ${f1(g.clic / g.imp * 100)} entraron. La posición media de ${f1(p)} quiere decir que, en promedio, aparece ${pagTxt(p)}.`) }
-  if (b && b.ses && nb) ps.push(`Antes de estos ${n} días el sitio solo llevaba <b>${nb} días abierto</b> (desde el 21 de octubre), así que la comparación es por día: se compara el promedio diario de cada periodo, no el total. Sesiones ${dPct(a.ses, b.ses)}, leads ${dPct(a.lead, b.lead)}` + (gb && gb.clic ? `, clics desde Google ${dPct(g.clic, gb.clic)}.` : '.'));
-  else if (b && b.ses) ps.push(`Frente a los ${n} días anteriores: sesiones ${dPct(a.ses, b.ses)}, leads ${dPct(a.lead, b.lead)}` + (gb && gb.clic ? `, clics desde Google ${dPct(g.clic, gb.clic)}.` : '.'));
-  else ps.push('No hay comparación con el periodo anterior: el sitio abrió el 21 de octubre y antes de esa fecha no hay datos para comparar. Elige un rango que empiece al menos 7 días después de la apertura para ver la variación.');
+  if (b && b.ses) {
+    ps.push(`Frente a <b>${UI.q === 'mes' ? 'los mismos días del mes anterior' : UI.q === '7' ? 'los 7 días anteriores' : 'los ' + n + ' días anteriores'}</b> (del ${fDate(p1)} al ${fDate(p2)}): sesiones ${dPct(a.ses, b.ses)}, leads ${dPct(a.lead, b.lead)}` + (gb && gb.clic ? `, clics desde Google ${dPct(g.clic, gb.clic)}.` : '.'));
+    if (p1 < APERTURA) { const dd = Math.round((Date.parse(p2) - Date.parse(APERTURA)) / 864e5) + 1; ps.push(`Ojo: ese periodo empieza antes de que abriera el sitio, así que solo tiene <b>${dd} días con datos</b> (desde el 21 de octubre). Por eso sus totales son más bajos y las subidas se ven más grandes de lo que son.`) }
+  }
+  else ps.push('No hay comparación con el periodo anterior: el sitio abrió el 21 de octubre y antes de esa fecha no hay datos para comparar. Elige «Últimos 7 días», «Últimos 30 días» o «Este mes» para ver la variación.');
   const gm = gscMax(); if (gm && gm < D2) ps.push(`Las cifras de Google llegan hasta el ${fDate(gm)}: Search Console publica con 2 a 3 días de atraso.`);
   lectura('l-res', ps);
 }
@@ -802,7 +812,7 @@ function render() {
         const rx = /^\d{4}-\d{2}-\d{2}$/, vd = document.getElementById('f-desde').value, vh = document.getElementById('f-hasta').value;
         D1 = rx.test(vd) ? vd : APERTURA; D2 = rx.test(vh) ? vh : hoy();
         if (D1 < APERTURA) D1 = APERTURA; if (D2 < D1) D2 = D1;
-        document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.remove('on')); render() }, 80) }));
+        document.querySelectorAll('.qbtn[data-q]').forEach(b => b.classList.remove('on')); UI.q = null; render() }, 80) }));
     document.querySelectorAll('#quick .qbtn').forEach(b => b.addEventListener('click', () => rango(b.dataset.q)));
     const q0 = new URLSearchParams(location.search).get('q');
     rango(['7', '30', 'mes', 'todo'].indexOf(q0) >= 0 ? q0 : 'todo');
